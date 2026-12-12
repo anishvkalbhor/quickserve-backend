@@ -5,8 +5,11 @@ Every tunable value lives here and is read from environment variables
 secrets**: a missing key means the feature is disabled, never that a real
 key is silently baked into the source.
 
-Environment variable names are kept identical to the legacy project so an
-existing ``.env`` keeps working.
+Environment variable names are kept identical to the legacy project where
+the legacy code actually honoured them. The LLM tuning knobs use new
+``LLM_*`` names on purpose: the legacy ``.env`` contains ``OPENROUTER_MODEL``
+and ``OPENROUTER_MAX_TOKENS`` values that the legacy code *ignored*, and
+reusing those names would silently change behaviour.
 """
 
 from functools import lru_cache
@@ -27,6 +30,7 @@ class Settings(BaseSettings):
     # ── Application ──────────────────────────────────────────────────────
     app_name: str = "QuickServe Voice Assistant"
     app_version: str = "2.0.0"
+    restaurant_name: str = "QuickServe"
     environment: str = "development"  # development | staging | production
     debug: bool = False
     host: str = "0.0.0.0"
@@ -42,8 +46,34 @@ class Settings(BaseSettings):
     mongodb_url: str = "mongodb://localhost:27017"
     mongodb_db_name: str = "quickserve"
 
-    # ── External services (secrets: no defaults) ─────────────────────────
+    # ── Sessions ─────────────────────────────────────────────────────────
+    session_timeout_seconds: int = 1800
+    session_cleanup_interval_seconds: int = 300
+    conversation_history_messages: int = 12  # messages of history sent to the LLM
+
+    # ── LLM (OpenRouter) ─────────────────────────────────────────────────
     openrouter_api_key: Optional[SecretStr] = None
+    llm_base_url: str = "https://openrouter.ai/api/v1/chat/completions"
+    llm_model: str = "openai/gpt-oss-120b:free"
+    llm_max_tokens: int = 512
+    llm_temperature: float = 0.5
+    llm_top_p: float = 0.9
+    llm_timeout_seconds: float = 20
+    llm_connect_timeout_seconds: float = 5
+    llm_referer: str = "http://localhost:8000"
+    llm_warmup_enabled: bool = True  # one throwaway call at startup (counts against free-tier quota)
+
+    # ── Payment ──────────────────────────────────────────────────────────
+    payment_gateway_mode: str = "mock"  # mock | live
+    payment_provider: str = "razorpay"  # razorpay | stripe
+    payment_currency: str = "INR"
+    payment_mock_use_upi: bool = False
+    upi_vpa: str = "quickserve@upi"
+    razorpay_key_id: Optional[SecretStr] = None
+    razorpay_key_secret: Optional[SecretStr] = None
+    stripe_secret_key: Optional[SecretStr] = None
+
+    # ── Other external services (secrets: no defaults) ───────────────────
     deepgram_api_key: Optional[SecretStr] = None
     hf_token: Optional[SecretStr] = None
 

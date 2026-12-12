@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 
 from quickserve.api.router import api_router
+from quickserve.container import Services, build_services, start_services, stop_services
 from quickserve.core.config import Settings, get_settings
 from quickserve.core.logging import configure_logging
 
@@ -21,11 +22,19 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Service initialisation (Mongo, menu cache, ASR, LLM, TTS) is added
-    # here phase by phase, in the same order as the legacy startup.
+    # Tests may pre-install a container on app.state; otherwise build the real one.
+    services: Services = getattr(app.state, "services", None) or build_services(
+        app.state.settings
+    )
+    app.state.services = services
+
     logger.info("QuickServe backend starting")
-    yield
-    logger.info("QuickServe backend stopped")
+    await start_services(services)
+    try:
+        yield
+    finally:
+        await stop_services(services)
+        logger.info("QuickServe backend stopped")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -38,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Voice-powered restaurant ordering API",
         lifespan=lifespan,
     )
+    app.state.settings = settings
 
     app.add_middleware(
         CORSMiddleware,

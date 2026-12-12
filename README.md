@@ -12,17 +12,39 @@ MongoDB-backed sessions, menu and payment handoff.
 ```
 src/quickserve/
   main.py          app factory + lifespan (wiring only)
-  core/            settings, logging, errors, security
-  api/             HTTP routers (thin: validate → call service → respond)
-  ws/              WebSocket endpoints and the typed event protocol
-  schemas/         Pydantic request / response / event models
-  services/        business logic (conversation, llm, asr, tts, menu, payment, session)
-  repositories/    all MongoDB access
-  audio/           VAD and buffering helpers
+  container.py     builds every service once; startup/shutdown order
+  core/            settings, logging, database connection
+  api/             HTTP routers (thin: validate → call service → respond), deps.py
+  ws/              WebSocket endpoints and the typed event protocol   (Phase 3)
+  schemas/         Pydantic request / response models
+  services/
+    conversation/  process_turn: the one orchestrator for chat, voice and streaming
+    llm/           prompts · pure parsing · OpenRouter HTTP client · order service
+    menu/          cached menu + pure availability rules
+    session/       persistent sessions with a hot cache
+    payment/       mock / Razorpay / Stripe behind one service
+  repositories/    all MongoDB access (menu, sessions)
+  audio/           VAD and buffering helpers                          (Phase 3)
 tests/  scripts/  docs/  requirements/
 ```
 
-Dependency direction: `api`/`ws` → `services` → `repositories`. Services never import from `api`.
+Dependency direction: `api`/`ws` → `services` → `repositories` → `core.database`.
+Services receive their dependencies through constructors and never import from `api`.
+Tests swap the repositories and the LLM for in-memory fakes (`tests/fakes.py`), so the
+whole suite runs without MongoDB or network access.
+
+## How a turn flows
+
+```
+POST /api/chat ─┐
+voice (Phase 3) ┼─▶ ConversationService.process_turn
+WebSocket ──────┘     1. session + history   (SessionManager → Mongo)
+                      2. menu                (MenuService, in-memory)
+                      3. LLM turn            (OrderLLMService → OpenRouter)
+                         returns reply + COMPLETE cart + confirm flag
+                      4. persist messages, sync cart
+                      5. on confirm → PaymentService → payment_required
+```
 
 ## Run locally
 
@@ -43,8 +65,15 @@ migration is verified (`scripts/smoke_test.py`).
 ## Test
 
 ```bash
-pytest
-python scripts/smoke_test.py http://localhost:8001
+pytest                                              # 60 unit/API tests, no Mongo or network
+python scripts/smoke_test.py http://localhost:8001  # against a running server
+python scripts/smoke_test.py http://localhost:8001 --chat   # + one real LLM turn (uses quota)
+```
+
+Migration-time parity check against the frozen legacy code (read-only, needs local MongoDB):
+
+```bash
+python -B scripts/parity_check.py --legacy d:\Projects\QuickServe\backend
 ```
 
 ## Configuration
