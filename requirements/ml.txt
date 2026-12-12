@@ -1,0 +1,14 @@
+# Local speech-recognition stack (Whisper + LoRA). Only needed when
+# ASR_BACKEND=local_whisper. Not required for hosted-ASR deployments.
+-r base.txt
+torch==2.5.1
+torchaudio==2.5.1
+transformers==4.44.0
+peft==0.18.1
+accelerate==0.34.0
+librosa==0.10.1
+soundfile==0.12.1
+huggingface-hub==0.36.0
+tokenizers==0.19.1
+# CUDA wheels: install torch from the PyTorch index instead, e.g.
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121

@@ -1,0 +1,24 @@
+# Runtime dependencies that run on any host (no GPU / ML stack).
+# Versions match the legacy backend so behaviour is preserved.
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+starlette==0.27.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+python-multipart==0.0.6
+websockets==12.0
+
+# Data
+motor==3.3.2
+pymongo==4.6.1
+cachetools==7.0.0
+
+# HTTP clients
+aiohttp==3.9.0
+httpx==0.25.0
+
+# Audio / TTS
+edge-tts==7.2.3
+numpy==1.26.0
+pydub==0.25.1
