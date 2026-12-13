@@ -1,4 +1,10 @@
-"""Thin async HTTP client for the OpenRouter chat-completions API."""
+"""Thin async HTTP client for the OpenRouter chat-completions API.
+
+Free OpenRouter models come and go (the models the legacy project hard-coded
+are gone), so the client takes an ordered list: ``LLM_MODEL`` first, then
+``LLM_FALLBACK_MODELS``. If the active model answers 404 / 5xx or stays
+rate-limited, the next one is tried and then kept ("sticky") until it fails.
+"""
 
 import asyncio
 import json
@@ -14,6 +20,14 @@ from quickserve.services.llm.parsing import extract_message_content, try_extract
 logger = logging.getLogger(__name__)
 
 ResponseCallback = Callable[[str], Awaitable[None]]
+
+# Sentinel: "this model cannot serve the request right now: try the next one"
+_UNAVAILABLE = object()
+
+
+def _model_unavailable(status: int) -> bool:
+    """404 = model removed; 5xx = provider down."""
+    return status == 404 or status >= 500
 
 
 def _json_safe(obj: Any) -> Any:
@@ -35,12 +49,32 @@ class OpenRouterClient:
         self._session: Optional[aiohttp.ClientSession] = None
         self.is_initialized = False
 
+        candidates = [settings.llm_model] + settings.llm_fallback_models_list
+        self._candidates: List[str] = list(dict.fromkeys(m for m in candidates if m))
+        self._active = self._candidates[0]
+
     @property
     def model_name(self) -> str:
-        return self._settings.llm_model
+        """The model currently in use."""
+        return self._active
+
+    def _rotation(self) -> List[str]:
+        """Active model first, then the remaining candidates in order."""
+        return [self._active] + [m for m in self._candidates if m != self._active]
+
+    def _demote(self, model: str) -> None:
+        """Move a slow/failing model to the back and make the next one active."""
+        if len(self._candidates) < 2 or model not in self._candidates:
+            return
+        self._candidates.remove(model)
+        self._candidates.append(model)
+        logger.warning("Demoting slow LLM model %s; active model is now %s", model, self._candidates[0])
+        self._active = self._candidates[0]
+
+    # ── lifecycle ────────────────────────────────────────────────────────
 
     async def start(self) -> None:
-        """Open the HTTP session and verify the key with a tiny request."""
+        """Open the HTTP session and find the first model that answers."""
         key = self._settings.openrouter_api_key
         api_key = key.get_secret_value() if key else ""
         if not api_key:
@@ -61,13 +95,20 @@ class OpenRouterClient:
             },
         )
 
-        if not await self._test_connection():
-            await self._close_session()
-            self.is_initialized = False
-            raise RuntimeError("Failed to connect to OpenRouter API.")
+        for model in self._rotation():
+            if await self._probe(model):
+                self._active = model
+                self.is_initialized = True
+                logger.info("OpenRouter client ready (model=%s)", model)
+                return
 
-        self.is_initialized = True
-        logger.info("OpenRouter client ready (model=%s)", self.model_name)
+        await self._close_session()
+        self.is_initialized = False
+        raise RuntimeError(
+            f"No usable OpenRouter model (tried {', '.join(self._candidates)}). "
+            "Free models are retired often: run scripts/list_openrouter_models.py "
+            "and update LLM_MODEL / LLM_FALLBACK_MODELS."
+        )
 
     async def close(self) -> None:
         await self._close_session()
@@ -78,9 +119,10 @@ class OpenRouterClient:
             await self._session.close()
         self._session = None
 
-    async def _test_connection(self) -> bool:
+    async def _probe(self, model: str) -> bool:
+        """Tiny request to check that *model* answers."""
         payload = {
-            "model": self.model_name,
+            "model": model,
             "messages": [{"role": "user", "content": "Hello"}],
             "max_tokens": 10,
             "temperature": 0.1,
@@ -89,34 +131,65 @@ class OpenRouterClient:
             async with self._session.post(self._settings.llm_base_url, json=payload) as resp:
                 if resp.status == 200:
                     return True
-                logger.error("OpenRouter connection test failed: %s", resp.status)
+                logger.error(
+                    "OpenRouter probe failed for %s: HTTP %s %s",
+                    model, resp.status, (await resp.text())[:200],
+                )
                 return False
         except Exception as exc:
-            logger.error("OpenRouter connection test error: %s", exc)
+            logger.error("OpenRouter probe error for %s: %s", model, exc)
             return False
 
-    def _payload(self, messages: List[Dict[str, Any]], stream: bool = False) -> Dict[str, Any]:
+    # ── requests ─────────────────────────────────────────────────────────
+
+    def _payload(
+        self, messages: List[Dict[str, Any]], model: str, stream: bool = False
+    ) -> Dict[str, Any]:
         payload = {
-            "model": self.model_name,
+            "model": model,
             "messages": _json_safe(messages),
             "max_tokens": self._settings.llm_max_tokens,
             "temperature": self._settings.llm_temperature,
             "top_p": self._settings.llm_top_p,
             "response_format": {"type": "json_object"},
         }
+        if self._settings.llm_reasoning_effort:
+            payload["reasoning"] = {"effort": self._settings.llm_reasoning_effort}
         if stream:
             payload["stream"] = True
         return payload
 
     async def complete(self, messages: List[Dict[str, Any]]) -> Optional[str]:
-        """Non-streaming completion. Returns text, or ``None`` on failure."""
+        """Non-streaming completion, rotating models if one is unavailable.
+
+        Returns the text, or ``None`` on failure.
+        """
         if self._session is None:
             return None
 
-        payload = self._payload(messages)
+        for model in self._rotation():
+            result = await self._complete_with(model, messages)
+            if result is _UNAVAILABLE:
+                logger.warning("Model %s unavailable; trying the next candidate", model)
+                continue
+            if result and model != self._active:
+                logger.warning("Switching active LLM model: %s -> %s", self._active, model)
+                self._active = model
+            return result
+        logger.error("All configured LLM models are unavailable: %s", self._candidates)
+        return None
+
+    async def _complete_with(self, model: str, messages: List[Dict[str, Any]]):
+        payload = self._payload(messages, model)
         url = self._settings.llm_base_url
         try:
             async with self._session.post(url, json=payload) as resp:
+                if resp.status >= 400:
+                    # OpenRouter explains failures in the body (bad model, JSON mode
+                    # unsupported, quota...): keep that in the log
+                    logger.error(
+                        "OpenRouter HTTP %d for %s: %s", resp.status, model, (await resp.text())[:300]
+                    )
                 resp.raise_for_status()
                 data = await resp.json()
 
@@ -124,27 +197,31 @@ class OpenRouterClient:
             if not content:
                 choice = (data.get("choices") or [{}])[0] or {}
                 logger.warning(
-                    "Empty content from OpenRouter (finish_reason=%s)",
-                    choice.get("finish_reason"),
+                    "Empty content from OpenRouter (finish_reason=%s)", choice.get("finish_reason")
                 )
                 return None
 
             usage = data.get("usage", {})
             logger.info(
-                "Token usage: in=%d out=%d",
-                usage.get("prompt_tokens", 0),
-                usage.get("completion_tokens", 0),
+                "Token usage: in=%d out=%d", usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
             )
+            if ((data.get("choices") or [{}])[0] or {}).get("finish_reason") == "length":
+                logger.warning(
+                    "LLM output was cut off at LLM_MAX_TOKENS=%d (%s); the JSON turn will not "
+                    "parse. Raise LLM_MAX_TOKENS.", self._settings.llm_max_tokens, model,
+                )
             return content
 
         except asyncio.TimeoutError:
-            logger.error("OpenRouter call timed out")
-            return None
+            # a model that passes the startup probe can still be too slow for the
+            # real prompt: rotate instead of making every turn wait on it
+            logger.error("OpenRouter call timed out (%s)", model)
+            return _UNAVAILABLE
         except aiohttp.ClientResponseError as exc:
             if exc.status == 429:
-                return await self._retry_after_rate_limit(url, payload, exc)
-            logger.error("OpenRouter HTTP error: %d", exc.status)
-            return None
+                retried = await self._retry_after_rate_limit(url, payload, exc)
+                return retried if retried else _UNAVAILABLE  # still limited: try another model
+            return _UNAVAILABLE if _model_unavailable(exc.status) else None
         except Exception as exc:
             logger.error("OpenRouter call failed: %s", exc)
             return None
@@ -169,21 +246,28 @@ class OpenRouterClient:
         messages: List[Dict[str, Any]],
         on_response_ready: Optional[ResponseCallback] = None,
     ) -> Optional[str]:
-        """Streaming completion (SSE).
+        """Streaming completion (SSE) with the active model.
 
         Fires *on_response_ready* once, as soon as the ``response`` field of
         the JSON has fully arrived, so TTS can start early. Returns the whole
-        accumulated text. A 429 is re-raised so the caller can fall back.
+        accumulated text. A 429 is re-raised, and any other failure returns
+        ``None``; the caller then falls back to ``complete()``, which can
+        rotate to another model.
         """
         if self._session is None:
             return None
 
         accumulated = ""
         try:
-            payload = self._payload(messages, stream=True)
+            payload = self._payload(messages, self._active, stream=True)
             response_fired = False
 
             async with self._session.post(self._settings.llm_base_url, json=payload) as resp:
+                if resp.status >= 400:
+                    logger.error(
+                        "OpenRouter streaming HTTP %d for %s: %s",
+                        resp.status, self._active, (await resp.text())[:300],
+                    )
                 resp.raise_for_status()
                 async for raw_line in resp.content:
                     line = raw_line.decode("utf-8", errors="replace").strip()
@@ -222,8 +306,11 @@ class OpenRouterClient:
             return accumulated.strip()
 
         except asyncio.TimeoutError:
-            logger.error("OpenRouter streaming call timed out")
-            return accumulated.strip() or None
+            logger.error("OpenRouter streaming call timed out (%s)", self._active)
+            if accumulated.strip():
+                return accumulated.strip()  # partial JSON: the parser decides what to do
+            self._demote(self._active)  # so the caller's complete() starts with another model
+            return None
         except aiohttp.ClientResponseError as exc:
             if exc.status == 429:
                 logger.warning("OpenRouter streaming rate-limited (429)")

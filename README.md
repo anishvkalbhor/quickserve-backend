@@ -15,18 +15,22 @@ src/quickserve/
   container.py     builds every service once; startup/shutdown order
   core/            settings, logging, database connection
   api/             HTTP routers (thin: validate → call service → respond), deps.py
-  ws/              WebSocket endpoints and the typed event protocol   (Phase 3)
+  ws/              /ws/audio-stream: protocol (message builders) + per-connection handler
   schemas/         Pydantic request / response models
   services/
     conversation/  process_turn: the one orchestrator for chat, voice and streaming
-    llm/           prompts · pure parsing · OpenRouter HTTP client · order service
+    llm/           prompts · pure parsing · OpenRouter client (model fallback) · order service
+    asr/           ASRService interface · local fine-tuned Whisper · factory (ASR_BACKEND)
+    tts/           Edge TTS (streaming + files, retry) · text/voice helpers
     menu/          cached menu + pure availability rules
     session/       persistent sessions with a hot cache
     payment/       mock / Razorpay / Stripe behind one service
   repositories/    all MongoDB access (menu, sessions)
-  audio/           VAD and buffering helpers                          (Phase 3)
+  audio/           VAD, utterance segmentation, format conversion
 tests/  scripts/  docs/  requirements/
 ```
+
+Protocol reference for the voice WebSocket: [docs/websocket-protocol.md](docs/websocket-protocol.md).
 
 Dependency direction: `api`/`ws` → `services` → `repositories` → `core.database`.
 Services receive their dependencies through constructors and never import from `api`.
@@ -65,10 +69,19 @@ migration is verified (`scripts/smoke_test.py`).
 ## Test
 
 ```bash
-pytest                                              # 60 unit/API tests, no Mongo or network
+pytest                                              # ~200 unit/API/WebSocket tests; no Mongo, GPU or network
 python scripts/smoke_test.py http://localhost:8001  # against a running server
 python scripts/smoke_test.py http://localhost:8001 --chat   # + one real LLM turn (uses quota)
+python scripts/live_voice_check.py --rest           # speak an order over the real WebSocket + REST
+python scripts/transcribe_file.py sample.wav        # run the configured ASR on a file
+python scripts/list_openrouter_models.py            # find a working free LLM model
 ```
+
+### Voice (local Whisper)
+
+Needs a GPU, `requirements/ml.txt` and a merged model. Point `WHISPER_MODEL_DIR` at an existing
+one, or create it once with `python scripts/merge_whisper_lora.py`. Without a GPU set
+`ASR_BACKEND=none`: chat still works and voice endpoints answer 503.
 
 Migration-time parity check against the frozen legacy code (read-only, needs local MongoDB):
 

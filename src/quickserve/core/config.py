@@ -54,14 +54,43 @@ class Settings(BaseSettings):
     # ── LLM (OpenRouter) ─────────────────────────────────────────────────
     openrouter_api_key: Optional[SecretStr] = None
     llm_base_url: str = "https://openrouter.ai/api/v1/chat/completions"
-    llm_model: str = "openai/gpt-oss-120b:free"
-    llm_max_tokens: int = 512
+    # Free models are retired often (the legacy default, openai/gpt-oss-120b:free, is gone).
+    # These defaults were verified on 2026-12-13 against the real order prompt; when they
+    # stop working run scripts/list_openrouter_models.py and set LLM_MODEL / LLM_FALLBACK_MODELS.
+    llm_model: str = "meta/muse-ember-1.1:free"
+    llm_fallback_models: str = "google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
+    llm_max_tokens: int = 1024  # 512 truncated the JSON turn on reasoning models
+    # Reasoning models spend max_tokens on hidden "thinking" and can return an empty reply
+    # (finish_reason=length). "low" keeps them within budget; muse-ember needs it. Models
+    # without reasoning support ignore the setting. "" sends nothing.
+    llm_reasoning_effort: str = "low"
     llm_temperature: float = 0.5
     llm_top_p: float = 0.9
     llm_timeout_seconds: float = 20
     llm_connect_timeout_seconds: float = 5
     llm_referer: str = "http://localhost:8000"
     llm_warmup_enabled: bool = True  # one throwaway call at startup (counts against free-tier quota)
+
+    # ── Speech recognition (ASR) ─────────────────────────────────────────
+    # local_whisper: fine-tuned Whisper on this machine (needs requirements/ml.txt + GPU)
+    # none:          no ASR (hosted demo without a GPU; chat/text still works)
+    asr_backend: str = "local_whisper"
+    whisper_model_dir: str = "models/whisper_merged"  # merged LoRA model (see scripts/merge_whisper_lora.py)
+    whisper_base_model: str = "openai/whisper-large-v2"
+    whisper_adapter_model: str = "tannmayy14/whisper-finetuned-final"
+    whisper_use_8bit: bool = False  # set true on GPUs with < 10 GB VRAM
+    whisper_num_beams: int = 2
+    whisper_max_new_tokens: int = 256
+    max_upload_bytes: int = 25 * 1024 * 1024  # largest accepted voice upload
+
+    # ── Text-to-speech ───────────────────────────────────────────────────
+    tts_rate: str = "+10%"
+    tts_audio_ttl_seconds: int = 600  # generated mp3 files are deleted after this
+
+    # ── Live audio stream defaults (a client may override per connection) ─
+    stream_silence_threshold: float = 0.01  # RMS below this counts as silence
+    stream_silence_duration: float = 0.8  # seconds of silence that end an utterance
+    stream_min_speech_duration: float = 0.3  # shorter utterances are treated as noise
 
     # ── Payment ──────────────────────────────────────────────────────────
     payment_gateway_mode: str = "mock"  # mock | live
@@ -76,6 +105,10 @@ class Settings(BaseSettings):
     # ── Other external services (secrets: no defaults) ───────────────────
     deepgram_api_key: Optional[SecretStr] = None
     hf_token: Optional[SecretStr] = None
+
+    @property
+    def llm_fallback_models_list(self) -> List[str]:
+        return [m.strip() for m in self.llm_fallback_models.split(",") if m.strip()]
 
     @property
     def cors_origins_list(self) -> List[str]:

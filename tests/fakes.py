@@ -1,13 +1,18 @@
 """In-memory test doubles. Same interfaces as the real repositories/services."""
 
 import copy
+import tempfile
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from quickserve.audio.stream import AudioStreamService
 from quickserve.container import Services
 from quickserve.core.config import Settings
+from quickserve.services.asr.base import ASRService, TranscriptionResult
 from quickserve.services.conversation.service import ConversationService
 from quickserve.services.session.manager import SessionManager
+from quickserve.services.tts.edge import EdgeTTSService
 
 
 class FakeSessionRepository:
@@ -154,6 +159,66 @@ class FakeDatabase:
         return self.up
 
 
+class FakeASR(ASRService):
+    """Scripted speech recogniser."""
+
+    name = "fake_asr"
+
+    def __init__(self, text: str = "one zinger burger please") -> None:
+        self.available = True
+        self.text = text
+        self.error: Optional[Exception] = None
+        self.calls: List[Dict[str, Any]] = []
+
+    @property
+    def is_available(self) -> bool:
+        return self.available
+
+    async def initialize(self) -> bool:
+        return self.available
+
+    async def transcribe(self, audio_path: str, language: str = "english") -> TranscriptionResult:
+        self.calls.append({"path": audio_path, "language": language})
+        if self.error:
+            raise self.error
+        return TranscriptionResult(
+            text=self.text, language="english", detected_languages=["english"], confidence=0.95
+        )
+
+    def info(self) -> Dict[str, Any]:
+        return {"available": self.available, "backend": self.name}
+
+
+class FakeTTS(EdgeTTSService):
+    """Edge TTS without the network: yields fixed MP3-ish chunks."""
+
+    def __init__(self, audio_dir: Optional[Path] = None, chunks=(b"MP3-A", b"MP3-B"), fail=False):
+        super().__init__(Settings(_env_file=None), audio_dir=audio_dir or Path(tempfile.mkdtemp()))
+        self.initialized = True
+        self.tts_type = "edge"
+        self.chunks = list(chunks)
+        self.fail = fail
+        self.spoken: List[tuple] = []
+
+    async def stream_speak_text(self, text, language="english", voice=None):
+        self.spoken.append((text, language, voice))
+        if self.fail:
+            return
+        for chunk in self.chunks:
+            yield chunk
+
+    async def speak_text(self, text, language="english", voice=None):
+        self.spoken.append((text, language, voice))
+        if self.fail:
+            return None
+        path = self.audio_dir / f"quickserve_tts_{len(self.spoken)}.mp3"
+        path.write_bytes(b"ID3" + b"x" * 2000)
+        return str(path)
+
+
+_UNSET = object()
+
+
 def make_services(**overrides) -> Services:
     settings = overrides.pop("settings", None) or Settings(_env_file=None)
     repo = overrides.pop("repo", None) or FakeSessionRepository()
@@ -161,6 +226,8 @@ def make_services(**overrides) -> Services:
     llm = overrides.pop("llm", None) or FakeLLM()
     payment = overrides.pop("payment", None) or FakePayment()
     database = overrides.pop("database", None) or FakeDatabase()
+    tts = overrides.pop("tts", None) or FakeTTS()
+    asr = overrides.pop("asr", _UNSET)  # pass asr=None to simulate ASR_BACKEND=none
     sessions = SessionManager(repo, session_timeout=settings.session_timeout_seconds)
     conversation = ConversationService(menu, sessions, llm, payment, history_messages=12)
     return Services(
@@ -171,4 +238,7 @@ def make_services(**overrides) -> Services:
         llm=llm,
         payment=payment,
         conversation=conversation,
+        tts=tts,
+        audio_streams=AudioStreamService(),
+        asr=FakeASR() if asr is _UNSET else asr,
     )

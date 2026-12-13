@@ -105,17 +105,38 @@ def parse_order_turn(raw: str) -> Dict[str, Any]:
     return result
 
 
+GENERIC_FALLBACK_REPLY = "Sorry, I'm having trouble understanding. Could you say that again?"
+
+
+def salvage_reply(raw: str) -> str:
+    """Best spoken reply we can recover from unparseable model output.
+
+    - truncated/invalid JSON whose ``"response"`` text is complete -> that text
+    - JSON without a usable reply -> the generic apology (never read JSON aloud)
+    - plain prose (model ignored JSON mode) -> the prose itself
+    """
+    text = strip_code_fences((raw or "").strip())
+    if not text:
+        return GENERIC_FALLBACK_REPLY
+
+    extracted = try_extract_response(text)
+    if extracted and extracted.strip():
+        return extracted.strip()
+
+    if text.lstrip().startswith(("{", "[", '"response"')):
+        return GENERIC_FALLBACK_REPLY
+    return text
+
+
 def fallback_order_turn(spoken_text: str = "") -> Dict[str, Any]:
     """Safe turn used when the LLM call or JSON parsing fails.
 
-    If *spoken_text* (the raw non-JSON model output) is given it is used as
-    the reply so the user still hears something. Behaviour kept from the
-    legacy service.
+    The cart is left untouched (``_parse_failed``). The legacy service spoke
+    the raw model output as-is, which meant a truncated JSON blob was read
+    aloud to the customer; ``salvage_reply`` recovers the reply text instead.
     """
     return {
-        "response": spoken_text.strip()
-        if spoken_text
-        else "Sorry, I'm having trouble understanding. Could you say that again?",
+        "response": salvage_reply(spoken_text),
         "cart": [],
         "order_total": 0.0,
         "confirm_order": False,

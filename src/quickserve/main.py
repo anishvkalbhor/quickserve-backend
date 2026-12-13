@@ -16,6 +16,7 @@ from quickserve.api.router import api_router
 from quickserve.container import Services, build_services, start_services, stop_services
 from quickserve.core.config import Settings, get_settings
 from quickserve.core.logging import configure_logging
+from quickserve.ws.audio_stream import router as audio_stream_router
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(GZipMiddleware, minimum_size=500)
 
     app.include_router(api_router)
+    app.include_router(audio_stream_router, tags=["streaming"])
 
     @app.get("/", tags=["meta"])
     async def root() -> dict:

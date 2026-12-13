@@ -26,8 +26,15 @@ def test_legacy_unused_env_names_do_not_change_llm_behaviour(monkeypatch):
     monkeypatch.setenv("OPENROUTER_MODEL", "some/other:free")
     monkeypatch.setenv("OPENROUTER_MAX_TOKENS", "100")
     s = Settings(_env_file=None)
-    assert s.llm_model == "openai/gpt-oss-120b:free"
-    assert s.llm_max_tokens == 512
+    assert s.llm_model == "meta/muse-ember-1.1:free"
+    assert s.llm_max_tokens == 1024            # not the ignored legacy value of 100
+
+
+def test_llm_defaults_have_fallbacks_and_reasoning_budget():
+    s = Settings(_env_file=None)
+    assert s.llm_fallback_models_list == ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"]
+    assert s.llm_reasoning_effort == "low"
+    assert "openai/gpt-oss-120b:free" not in [s.llm_model, *s.llm_fallback_models_list]   # retired model
 
 
 def test_llm_settings_are_overridable(monkeypatch):

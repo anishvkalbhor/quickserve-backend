@@ -54,15 +54,51 @@ Status: ✅ migrated · 🟡 planned · ❌ dropped (with reason)
 | `/api/test-openrouter`, `/api/test-menu-detection`, `/api/test-audio` | Debug endpoints, not used by the frontend, unsafe to expose publicly. |
 | `POST /api/sessions/cleanup` | Unauthenticated maintenance endpoint, not used by the frontend. Background cleanup still runs; may return under admin auth in Phase 4. |
 
-## Phase 3: audio 🟡
+## Phase 3: audio ✅
 
-| Legacy | New |
-|---|---|
-| `whisper_service.py` | `services/asr/local_whisper.py` (behind an ASR interface) |
-| `services/audio_stream_service.py` | `audio/vad.py`, `audio/buffering.py` |
-| `services/tts_service.py` (`SimpleTTSService` only) | `services/tts/edge.py` |
-| `api/routes/streaming.py` | `ws/audio_stream.py` |
-| `POST /api/process-voice-order`, `POST /api/text-to-speech`, `GET /api/get-audio/{f}` | `api/v1/voice.py` |
+| Legacy | New | Notes |
+|---|---|---|
+| `whisper_service.py` | `services/asr/{base,language,local_whisper,factory}.py` | Behind an `ASRService` interface (`ASR_BACKEND=local_whisper\|none`). Heavy imports are lazy. Verified on the RTX 3050: transcripts identical to legacy (EN / HI / Indian-EN). |
+| `whisper_service.merge_and_save_model` | `scripts/merge_whisper_lora.py` | Now a deliberate one-time script, not an automatic startup step. **Not run in tests** (multi-GB download). |
+| `services/audio_stream_service.py` | `audio/{vad,stream,convert}.py` | Decisions identical to legacy over 25 randomised sessions x 60 chunks. Clock injectable for tests. |
+| `services/tts_service.py` (`SimpleTTSService`) | `services/tts/{text,edge}.py` | pyttsx3 and the dead `SimpleConversationAI` dropped. |
+| `api/routes/streaming.py` | `ws/{protocol,audio_stream}.py` + `docs/websocket-protocol.md` | One `StreamConnection` object per client; the wire format is unchanged. |
+| `POST /api/process-voice-order`, `POST /api/text-to-speech`, `GET /api/get-audio/{f}`, `GET /api/whisper-status` | `api/v1/voice.py` | Same paths and response shapes. |
+| `/api/test-audio` | dropped | Debug endpoint. |
+
+### Bug fixes and hardening found during Phase 3
+
+1. **Whisper re-merged on every startup (legacy).** Its "model exists?" check looked for
+   `model.safetensors` or a 2-shard layout; the real merged model has 4 shards, so it was
+   treated as missing and the multi-GB merge re-ran at each start. Detection now accepts any layout.
+2. **Path traversal in `/api/get-audio/{filename}`.** The legacy handler joined the URL value
+   onto the temp dir (`..\..` works on Windows) and served anything. Only generated names are
+   served now, from a dedicated directory.
+3. **Generated MP3s were never deleted.** They now expire after `TTS_AUDIO_TTL_SECONDS`.
+4. **TTS failure deadlocked the microphone (legacy).** After `tts_start` with no audio, the
+   client never sent `client_tts_done`, so the server held the mic forever. The server now sends
+   `tts_end` + `listening`.
+5. **Blocking inference.** The legacy REST voice endpoint ran Whisper on the event loop,
+   freezing every other request. Inference runs on one worker thread (also serialises GPU use).
+6. **A 503 became a 500** (raised inside the legacy `try`); upload size is now capped (413);
+   upload filenames are sanitised; temp-file names can no longer collide.
+7. **Stale session ids.** A client-supplied unknown `session_id` created a new session on every
+   turn, losing context; the connection now follows the session the turn actually used.
+8. **No error event when ASR is down.** The frontend already handles `error`, so the server now sends it.
+9. **Edge TTS rate limiting (HTTP 429).** Bursts made the service skip through every fallback
+   voice instantly and return no audio; it now retries with backoff.
+10. **edge-tts 7.2.7 returns HTTP 403** from Microsoft (the legacy conda env has it, so legacy TTS is
+    probably silent right now). 7.4.2 was verified working and is pinned.
+11. **The legacy default LLM model no longer exists.** `openai/gpt-oss-120b:free` (hard-coded),
+    `openai/gpt-oss-20b:free` and `arcee-ai/trinity-large-preview:free` are all gone from OpenRouter.
+    The client now takes `LLM_MODEL` + `LLM_FALLBACK_MODELS` (the legacy `.env` listed fallbacks
+    that no code ever read), rotates on 404 / 5xx / 429 / timeout, logs OpenRouter's error body, and
+    `scripts/list_openrouter_models.py` shows what exists. Defaults were verified live.
+12. **Reasoning models returned empty replies** (`finish_reason=length`: the token budget went on
+    hidden thinking). `LLM_REASONING_EFFORT=low` fixes it; `LLM_MAX_TOKENS` is now 1024.
+13. **Truncated JSON was read aloud.** When the model's JSON was cut off the legacy fallback used
+    the raw text as the reply. The reply text is now salvaged from the JSON, or a generic
+    apology is used; JSON is never spoken, and the existing cart is kept.
 
 ## Phase 4: payment routes and admin 🟡
 

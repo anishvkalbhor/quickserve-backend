@@ -3,9 +3,11 @@ import json
 import pytest
 
 from quickserve.services.llm.parsing import (
+    GENERIC_FALLBACK_REPLY,
     extract_message_content,
     fallback_order_turn,
     parse_order_turn,
+    salvage_reply,
     strip_code_fences,
     try_extract_response,
 )
@@ -111,6 +113,36 @@ def test_fallback_turn():
     assert default["_parse_failed"] and default["cart"] == []
     assert "trouble understanding" in default["response"]
     assert fallback_order_turn("  spoken  ")["response"] == "spoken"
+
+
+# ── salvaging a reply from broken model output (legacy read raw JSON aloud) ──
+
+TRUNCATED = (
+    '{"response": "I\'ve added 2 Chicken Zinger Burgers. Anything else?", "cart": '
+    '[{"item_name": "Chicken Zinger Burger", "quantity": 2, "unit_price": 169, "modifiers": [], "sub'
+)
+
+
+def test_truncated_json_still_speaks_the_complete_reply_not_the_json():
+    turn = fallback_order_turn(TRUNCATED)
+    assert turn["response"] == "I've added 2 Chicken Zinger Burgers. Anything else?"
+    assert turn["_parse_failed"] is True and turn["cart"] == []        # the order is left untouched
+
+
+def test_unusable_json_becomes_the_generic_apology_never_raw_json():
+    for raw in ['{"cart": [{"item_na', '{"response": "unfinished', "[1, 2", '{"response": ""}']:
+        reply = fallback_order_turn(raw)["response"]
+        assert reply == GENERIC_FALLBACK_REPLY, raw
+        assert "{" not in reply
+
+
+def test_markdown_fenced_truncated_json_is_handled():
+    assert salvage_reply('```json\n{"response": "Hello there", "cart": [') == "Hello there"
+
+
+def test_plain_prose_answer_is_spoken_as_is():
+    assert salvage_reply("Sure, one moment please.") == "Sure, one moment please."
+    assert salvage_reply("   ") == GENERIC_FALLBACK_REPLY and salvage_reply(None) == GENERIC_FALLBACK_REPLY
 
 
 # ── prompt builder ──────────────────────────────────────────────────────

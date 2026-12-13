@@ -19,6 +19,9 @@ aiohttp==3.9.0
 httpx==0.25.0
 
 # Audio / TTS
-edge-tts==7.2.3
+# edge-tts talks to an unofficial Microsoft endpoint that changes; old versions start
+# failing with HTTP 403 (7.2.7 did on 2026-12-13). 7.4.2 was verified working that day.
+# If TTS goes silent ("demo" in /api/health), upgrade this first.
+edge-tts==7.4.2
 numpy==1.26.0
 pydub==0.25.1

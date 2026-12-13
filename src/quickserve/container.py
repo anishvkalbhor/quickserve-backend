@@ -10,16 +10,20 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 
+from quickserve.audio.stream import AudioStreamService
 from quickserve.core.config import Settings
 from quickserve.core.database import Database
 from quickserve.repositories.menu_repository import MenuRepository
 from quickserve.repositories.session_repository import SessionRepository
+from quickserve.services.asr.base import ASRService
+from quickserve.services.asr.factory import build_asr
 from quickserve.services.conversation.service import ConversationService
 from quickserve.services.llm.client import OpenRouterClient
 from quickserve.services.llm.order_llm import OrderLLMService
 from quickserve.services.menu.service import MenuService
 from quickserve.services.payment.service import PaymentService
 from quickserve.services.session.manager import SessionManager
+from quickserve.services.tts.edge import EdgeTTSService
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +37,14 @@ class Services:
     llm: OrderLLMService
     payment: PaymentService
     conversation: ConversationService
+    tts: EdgeTTSService
+    audio_streams: AudioStreamService
+    asr: Optional[ASRService] = None  # None when ASR_BACKEND=none
     cleanup_task: Optional[asyncio.Task] = None
+
+    @property
+    def asr_available(self) -> bool:
+        return self.asr is not None and self.asr.is_available
 
 
 def build_services(settings: Settings) -> Services:
@@ -60,6 +71,9 @@ def build_services(settings: Settings) -> Services:
         llm=llm,
         payment=payment,
         conversation=conversation,
+        tts=EdgeTTSService(settings),
+        audio_streams=AudioStreamService(),
+        asr=build_asr(settings),
     )
 
 
@@ -69,8 +83,9 @@ async def _periodic_cleanup(services: Services) -> None:
         await asyncio.sleep(interval)
         try:
             await services.sessions.cleanup_expired_sessions()
+            services.tts.cleanup_old_audio()
         except Exception as exc:  # keep the loop alive
-            logger.error("Session cleanup error: %s", exc)
+            logger.error("Periodic cleanup error: %s", exc)
 
 
 async def start_services(services: Services) -> None:
@@ -84,7 +99,15 @@ async def start_services(services: Services) -> None:
     # 2. Menu cache: fatal, ordering is impossible without a menu
     await services.menu.load_menu_to_cache()
 
-    # 3. LLM: non-fatal, retried lazily on the first request
+    # 3. Speech recognition: non-fatal (text chat still works without it)
+    if services.asr is not None:
+        try:
+            ready = await services.asr.initialize()
+            logger.info("ASR (%s) available: %s", services.asr.name, ready)
+        except Exception as exc:
+            logger.warning("ASR initialisation failed (non-fatal): %s", exc)
+
+    # 4. LLM: non-fatal, retried lazily on the first request
     try:
         await services.llm.initialize()
         if services.settings.llm_warmup_enabled:
@@ -99,7 +122,13 @@ async def start_services(services: Services) -> None:
     except Exception as exc:
         logger.warning("OpenRouter init failed (will retry on first request): %s", exc)
 
-    # 4. Background session cleanup
+    # 5. TTS: falls back to demo (silent) mode instead of failing
+    try:
+        await services.tts.initialize()
+    except Exception as exc:
+        logger.warning("TTS initialisation failed (non-fatal): %s", exc)
+
+    # 6. Background cleanup (expired sessions, old TTS audio files)
     services.cleanup_task = asyncio.create_task(_periodic_cleanup(services))
     logger.info("QuickServe services ready")
 
@@ -118,5 +147,10 @@ async def stop_services(services: Services) -> None:
         await services.llm.close()
     except Exception:
         pass
+    if services.asr is not None:
+        try:
+            await services.asr.close()
+        except Exception:
+            pass
     await services.database.close()
     logger.info("QuickServe services stopped")
