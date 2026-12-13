@@ -100,12 +100,24 @@ Status: ✅ migrated · 🟡 planned · ❌ dropped (with reason)
     the raw text as the reply. The reply text is now salvaged from the JSON, or a generic
     apology is used; JSON is never spoken, and the existing cart is kept.
 
-## Phase 4: payment routes and admin 🟡
+## Phase 3b: payment routes (pulled forward for the frontend) ✅
+
+| Legacy | New | Notes |
+|---|---|---|
+| `api/routes/payment.py` | `api/v1/payment.py` | `GET /api/payment/session/{id}`, `POST /api/payment/create/{id}`, `POST /api/payment/mock-confirm/{id}`. |
+
+**Security fix:** the legacy `mock-confirm` had no mode check, so with `PAYMENT_GATEWAY_MODE=live` anyone could
+mark an order paid without paying. It now answers 403 unless the gateway is in mock mode.
+
+New dev tools used to verify the frontend end to end: `scripts/fake_openrouter.py` (deterministic
+OpenRouter stand-in, no key or quota) and `scripts/make_voice_fixture.py` (speech WAV for a browser's fake microphone).
+
+## Phase 4: admin 🟡
 
 | Legacy | New |
 |---|---|
-| `api/routes/payment.py` | `api/v1/payment.py` |
 | `api/routes/admin.py` | `api/v1/admin.py` (+ auth) |
+| live-payment confirmation (webhook) | `api/v1/payment.py` (not implemented in legacy either) |
 
 ## Dropped (not used by the active `main_demo.py` path)
 

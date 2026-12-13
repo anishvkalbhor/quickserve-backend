@@ -75,7 +75,12 @@ python scripts/smoke_test.py http://localhost:8001 --chat   # + one real LLM tur
 python scripts/live_voice_check.py --rest           # speak an order over the real WebSocket + REST
 python scripts/transcribe_file.py sample.wav        # run the configured ASR on a file
 python scripts/list_openrouter_models.py            # find a working free LLM model
+python scripts/fake_openrouter.py                   # offline LLM stand-in (no key, no quota) for E2E runs
+python scripts/make_voice_fixture.py out.wav ...    # speech WAV for a browser's fake microphone
 ```
+
+The full-browser journey (speak → cart → pay) is driven from the frontend repo's `e2e/voice-flow.mjs`;
+see its README.
 
 ### Voice (local Whisper)
 
