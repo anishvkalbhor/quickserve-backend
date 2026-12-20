@@ -125,7 +125,7 @@ OpenRouter stand-in, no key or quota) and `scripts/make_voice_fixture.py` (speec
 |---|---|
 | `backend/main.py` | Abandoned 1,349-line monolith; `main_demo.py` is the real entrypoint. |
 | `backend/services/sessionManager.py` | In-memory legacy session manager, replaced by the Mongo one. |
-| `backend/services/rasa_nlu_service.py`, `ml_service.py`, `rasa/` | Rasa is not in the LLM-first runtime path. Archived into `quickserve-ml`. |
+| `backend/services/rasa_nlu_service.py`, `ml_service.py`, `rasa/` | Rasa itself (server, DIET model, stories) is not used. Its training data lives on: `rasa/data/nlu.yml` and `unseen.yml` were copied to `services/nlu/data/` and train the new in-process engine (`services/nlu/`, `NLU_MODE`). The rest is archived into `quickserve-ml`. |
 | `backend/services/mistral_conversation_service.py` | Not imported by the active path. (Verify before final removal.) |
 | `backend/services/vosk_*`, `deepgram_stream_service.py` | Not wired into the active path. (Verify.) |
 | `backend/api/routes/{voice,orders,websocket,health,menu,conversation}.py`, `app/__init__.py` factory | Not mounted by `main_demo.py`. (Verify per phase.) |

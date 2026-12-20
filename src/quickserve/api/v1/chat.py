@@ -38,7 +38,8 @@ async def chat(
             order_items=current_order.get("items", []),
             order_total=current_order.get("total", 0),
             response_time=time.time() - started,
-            model_used="OpenRouter",
+            # which engine answered: "OpenRouter" (LLM) or "rules" (built-in engine)
+            model_used="rules" if turn.get("order_action") == "rules_managed" else "OpenRouter",
             order_finalized=turn.get("order_finalized", False),
         )
     except Exception as exc:

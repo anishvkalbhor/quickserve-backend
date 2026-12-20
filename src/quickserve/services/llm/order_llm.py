@@ -1,5 +1,6 @@
 """LLM-first order turn: transcript + history in, structured turn out."""
 
+import json
 import logging
 from typing import Any, Dict, List, Optional
 
@@ -9,6 +10,19 @@ from quickserve.services.llm.parsing import fallback_order_turn, parse_order_tur
 from quickserve.services.llm.prompts import PromptBuilder
 
 logger = logging.getLogger(__name__)
+
+
+def cart_context(cart: List[Dict[str, Any]]) -> str:
+    lines = [
+        {"item_name": c.get("item_name"), "quantity": c.get("quantity"),
+         "unit_price": c.get("unit_price"), "modifiers": c.get("modifiers") or [],
+         "subtotal": c.get("subtotal")}
+        for c in cart
+    ]
+    return (
+        "CURRENT CART (authoritative, from the order system; start from this, not from "
+        "the conversation): " + json.dumps(lines, ensure_ascii=False)
+    )
 
 
 class OrderLLMService:
@@ -43,12 +57,15 @@ class OrderLLMService:
         conversation_history: List[Dict[str, Any]],
         menu_items: List[Dict[str, Any]],
         on_response_ready: Optional[ResponseCallback] = None,
+        current_cart: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """Run one turn.
 
         With *on_response_ready* the streaming API is used and the callback
         fires as soon as the reply text is available (so TTS can begin before
-        the full JSON is parsed).
+        the full JSON is parsed). *current_cart* (the order as stored) is given
+        to the model, so it starts from the real cart even when earlier turns
+        were handled by the rules engine (hybrid mode).
         """
         if not self._client.is_initialized:
             await self.initialize()  # lazy retry after a failed startup
@@ -56,6 +73,8 @@ class OrderLLMService:
         messages: List[Dict[str, Any]] = [
             {"role": "system", "content": self._prompts.build(menu_items)}
         ]
+        if current_cart:
+            messages.append({"role": "system", "content": cart_context(current_cart)})
         for msg in conversation_history:  # strip Mongo timestamps
             messages.append(
                 {

@@ -25,3 +25,8 @@ httpx==0.25.0
 edge-tts==7.4.2
 numpy==1.26.0
 pydub==0.25.1
+
+# Built-in order engine (NLU_MODE=rules|hybrid): intent classifier trained at startup
+# from services/nlu/data/*.yml. CPU only, ~4 s to train, no model files.
+scikit-learn==1.9.1
+PyYAML==6.0.4

@@ -1,8 +1,8 @@
 # QuickServe Backend
 
 FastAPI service for the QuickServe voice-first restaurant ordering platform:
-speech recognition → LLM-driven order management → text-to-speech, with
-MongoDB-backed sessions, menu and payment handoff.
+speech recognition → order understanding (built-in engine, optional LLM) →
+text-to-speech, with MongoDB-backed sessions, menu and payment handoff.
 
 > **Status:** v2 rewrite in progress. See [MIGRATION_MAP.md](MIGRATION_MAP.md)
 > for what has been ported from the legacy monolith.
@@ -19,6 +19,9 @@ src/quickserve/
   schemas/         Pydantic request / response models
   services/
     conversation/  process_turn: the one orchestrator for chat, voice and streaming
+                   engines.py: rules / hybrid / llm order engines (NLU_MODE)
+    nlu/           built-in engine: intent classifier · menu matcher · cart · dialogue rules
+                   data/: training sentences (Rasa format) + held-out test set
     llm/           prompts · pure parsing · OpenRouter client (model fallback) · order service
     asr/           ASRService interface · local fine-tuned Whisper · factory (ASR_BACKEND)
     tts/           Edge TTS (streaming + files, retry) · text/voice helpers
@@ -42,13 +45,43 @@ whole suite runs without MongoDB or network access.
 ```
 POST /api/chat ─┐
 voice (Phase 3) ┼─▶ ConversationService.process_turn
-WebSocket ──────┘     1. session + history   (SessionManager → Mongo)
+WebSocket ──────┘     1. session, history, cart, dialogue state (SessionManager → Mongo)
                       2. menu                (MenuService, in-memory)
-                      3. LLM turn            (OrderLLMService → OpenRouter)
+                      3. order engine        (NLU_MODE: rules | hybrid | llm)
                          returns reply + COMPLETE cart + confirm flag
-                      4. persist messages, sync cart
+                      4. persist messages, sync cart and dialogue state
                       5. on confirm → PaymentService → payment_required
 ```
+
+## Order understanding (`NLU_MODE`)
+
+Free LLMs come and go (and rate-limit), so ordering does not depend on one.
+The built-in engine (`services/nlu/`) runs in-process on the CPU:
+
+| Part | What it does |
+|------|--------------|
+| intent classifier | TF-IDF + logistic regression, trained at startup (~4 s) on ~2,500 sentences from the old Rasa project plus Hinglish/Marathi extras. No model file. |
+| menu matcher | finds menu items by name, alias, part of a name ("fries", "lava cake") or near-miss spelling ("zingar"), with quantities ("two", "ek", "x2") and modifiers ("no mayo") |
+| dialogue rules | add / remove / change / swap items, ask "which one?" when a name fits several items, read the cart back, confirm |
+| safety | "place order" and "clear order" only act straight away when the classifier is sure (`NLU_CONFIRM_THRESHOLD`) or the customer is answering "Shall I place the order?"; quantities above 10 are checked |
+
+`hybrid` (default) sends only what the built-in engine does not understand
+("something spicy", "a coke") to the LLM, with the current cart, and falls back
+to the built-in reply if the LLM fails. `rules` never calls the LLM. `llm` is
+the original behaviour. `/api/health` shows `order_engine`, `rules_engine` and
+`llm_fallback`.
+
+Measured with `python -B scripts/nlu_eval.py --menu-url http://localhost:8001/api/menu`
+on the held-out `unseen.yml` (443 deliberately unusual phrasings, never trained on):
+intent accuracy 74%, first action 79%, menu items found 114/114; 2 of 443 sentences
+would place/clear an order without asking first. Everyday phrasings score far higher
+(see `tests/test_nlu.py`).
+
+Limits: replies are in English (Hindi/Marathi sentences in romanised form are
+understood; Devanagari only for yes/no/confirm); open questions and items that are
+not on the menu need the LLM (hybrid) or get a "sorry, not on the menu" reply.
+To teach it new phrasings, add sentences to `services/nlu/data/extra.yml` and rerun
+the evaluation.
 
 ## Run locally
 
@@ -74,6 +107,7 @@ python scripts/smoke_test.py http://localhost:8001  # against a running server
 python scripts/smoke_test.py http://localhost:8001 --chat   # + one real LLM turn (uses quota)
 python scripts/live_voice_check.py --rest           # speak an order over the real WebSocket + REST
 python scripts/transcribe_file.py sample.wav        # run the configured ASR on a file
+python -B scripts/nlu_eval.py --menu-url http://localhost:8001/api/menu  # measure the built-in engine
 python scripts/list_openrouter_models.py            # find a working free LLM model
 python scripts/fake_openrouter.py                   # offline LLM stand-in (no key, no quota) for E2E runs
 python scripts/make_voice_fixture.py out.wav ...    # speech WAV for a browser's fake microphone

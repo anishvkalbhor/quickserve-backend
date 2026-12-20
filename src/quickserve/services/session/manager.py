@@ -136,13 +136,24 @@ class SessionManager:
 
     # ── order ────────────────────────────────────────────────────────────
 
-    async def set_order_from_llm(
-        self, session_id: str, cart: list, order_total: float
-    ) -> bool:
-        """Replace the order with the LLM's authoritative cart.
+    def remember(self, session_id: str, **fields: Any) -> None:
+        """Update the cached session right away (no I/O).
 
-        In the LLM-first design the model returns the COMPLETE cart each
-        turn, so it is written verbatim: no delta parsing needed.
+        The database write follows in the background; without this, a quick
+        next turn could read the previous cart or dialogue state from the cache.
+        """
+        cached = self._cache.get(session_id)
+        if cached is not None:
+            cached.update(fields)
+
+    async def set_order_from_llm(
+        self, session_id: str, cart: list, order_total: float, version: Optional[int] = None
+    ) -> bool:
+        """Replace the order with the engine's authoritative cart.
+
+        The engines return the COMPLETE cart each turn, so it is written
+        verbatim: no delta parsing needed. *version* is the order version the
+        caller already reported; without it the stored version is incremented.
         """
         try:
             now = datetime.now()
@@ -159,18 +170,22 @@ class SessionManager:
             ]
             total = round(float(order_total), 2)
 
-            session = await self.get_session(session_id)
-            current_version = (
-                session.get("current_order", {}).get("order_version", 0) if session else 0
-            )
-            new_version = current_version + 1
+            if version is not None:
+                new_version = version
+            else:
+                session = await self.get_session(session_id)
+                current_version = (
+                    session.get("current_order", {}).get("order_version", 0) if session else 0
+                )
+                new_version = current_version + 1
 
             modified = await self._repo.set_order(
                 session_id, order_items, total, new_version, now
             )
 
             cached = self._cache.get(session_id)
-            if cached is not None:
+            # a later turn may already have remembered a newer order: never go back
+            if cached is not None and cached["current_order"].get("order_version", 0) <= new_version:
                 cached["current_order"]["items"] = order_items
                 cached["current_order"]["total"] = total
                 cached["current_order"]["order_version"] = new_version
@@ -181,6 +196,20 @@ class SessionManager:
             return modified
         except Exception as exc:
             logger.error("Error syncing order from LLM: %s", exc)
+            return False
+
+    # ── dialogue state (rules engine: the question it is waiting on) ─────
+
+    async def get_dialogue_state(self, session_id: str) -> Dict[str, Any]:
+        session = await self.get_session(session_id)
+        return dict((session or {}).get("dialogue_state") or {})
+
+    async def set_dialogue_state(self, session_id: str, state: Dict[str, Any]) -> bool:
+        try:
+            self.remember(session_id, dialogue_state=state or {})
+            return await self._repo.set_dialogue_state(session_id, state or {})
+        except Exception as exc:
+            logger.error("Error saving dialogue state: %s", exc)
             return False
 
     async def complete_order(self, session_id: str) -> bool:

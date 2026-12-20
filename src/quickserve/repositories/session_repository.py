@@ -80,6 +80,12 @@ class SessionRepository:
         )
         return result.modified_count > 0
 
+    async def set_dialogue_state(self, session_id: str, state: Dict[str, Any]) -> bool:
+        result = await self._col.update_one(
+            {"session_id": session_id}, {"$set": {"dialogue_state": state}}
+        )
+        return result.modified_count > 0
+
     async def touch(self, session_id: str, now: datetime, expires_at: datetime) -> None:
         await self._col.update_one(
             {"session_id": session_id},

@@ -13,7 +13,7 @@ reusing those names would silently change behaviour.
 """
 
 from functools import lru_cache
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -50,6 +50,18 @@ class Settings(BaseSettings):
     session_timeout_seconds: int = 1800
     session_cleanup_interval_seconds: int = 300
     conversation_history_messages: int = 12  # messages of history sent to the LLM
+
+    # ── Order understanding ──────────────────────────────────────────────
+    # rules:  built-in engine only (intent classifier + menu matcher); no LLM, no API key
+    # hybrid: built-in engine first; the LLM only for sentences it does not understand
+    #         (skipped when no OPENROUTER_API_KEY is set)
+    # llm:    every turn through the LLM (the original behaviour)
+    nlu_mode: Literal["rules", "hybrid", "llm"] = "hybrid"
+    # Below this classifier confidence (and with no menu item heard) a sentence counts as
+    # not understood. "Place order" / "clear order" below nlu_confirm_threshold are asked
+    # back ("Shall I place the order?") instead of acted on.
+    nlu_min_confidence: float = 0.4
+    nlu_confirm_threshold: float = 0.7
 
     # ── LLM (OpenRouter) ─────────────────────────────────────────────────
     openrouter_api_key: Optional[SecretStr] = None

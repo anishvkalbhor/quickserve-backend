@@ -10,6 +10,7 @@ from quickserve.audio.stream import AudioStreamService
 from quickserve.container import Services
 from quickserve.core.config import Settings
 from quickserve.services.asr.base import ASRService, TranscriptionResult
+from quickserve.services.conversation.engines import LLMEngine
 from quickserve.services.conversation.service import ConversationService
 from quickserve.services.session.manager import SessionManager
 from quickserve.services.tts.edge import EdgeTTSService
@@ -59,6 +60,13 @@ class FakeSessionRepository:
         if not doc:
             return False
         doc["payment"] = copy.deepcopy(payment)
+        return True
+
+    async def set_dialogue_state(self, session_id, state):
+        doc = self.docs.get(session_id)
+        if not doc:
+            return False
+        doc["dialogue_state"] = copy.deepcopy(state)
         return True
 
     async def touch(self, session_id, now, expires_at):
@@ -127,10 +135,10 @@ class FakeLLM:
         self.calls: List[Dict[str, Any]] = []
 
     async def generate_order_turn(self, user_message, conversation_history, menu_items,
-                                  on_response_ready=None):
+                                  on_response_ready=None, current_cart=None):
         self.calls.append(
             {"message": user_message, "history": conversation_history,
-             "has_callback": on_response_ready is not None}
+             "has_callback": on_response_ready is not None, "cart": current_cart}
         )
         if self.error:
             raise self.error
@@ -229,7 +237,11 @@ def make_services(**overrides) -> Services:
     tts = overrides.pop("tts", None) or FakeTTS()
     asr = overrides.pop("asr", _UNSET)  # pass asr=None to simulate ASR_BACKEND=none
     sessions = SessionManager(repo, session_timeout=settings.session_timeout_seconds)
-    conversation = ConversationService(menu, sessions, llm, payment, history_messages=12)
+    rules = overrides.pop("rules", None)
+    # default: every turn through the scripted LLM (what most tests assert on);
+    # pass engine=... (or rules=...) to test the rules / hybrid engines
+    engine = overrides.pop("engine", None) or LLMEngine(llm)
+    conversation = ConversationService(menu, sessions, engine, payment, history_messages=12)
     return Services(
         settings=settings,
         database=database,
@@ -241,4 +253,5 @@ def make_services(**overrides) -> Services:
         tts=tts,
         audio_streams=AudioStreamService(),
         asr=FakeASR() if asr is _UNSET else asr,
+        rules=rules,
     )
