@@ -1,7 +1,8 @@
 # QuickServe API image.
 #
 # Default: the hosted profile (no torch): built-in order engine + hosted
-# speech-to-text (ASR_BACKEND=hosted). Runs on a free Hugging Face Space (CPU).
+# speech-to-text (ASR_BACKEND=hosted). Runs on Render's free web service (CPU,
+# 512 MB; uses ~150 MB). See docs/deployment.md.
 # For the local fine-tuned Whisper instead, build with  --build-arg REQUIREMENTS=ml
 # (several GB, needs a GPU host and the merged model mounted at WHISPER_MODEL_DIR).
 FROM python:3.11-slim
@@ -32,14 +33,14 @@ ENV ENVIRONMENT=production \
     ASR_BACKEND=hosted \
     NLU_MODE=hybrid \
     LLM_WARMUP_ENABLED=false \
-    PORT=7860
+    PORT=8000
 
-# Hugging Face Spaces runs containers as uid 1000 and routes to port 7860
+# Hosts that inject PORT (Render sets 10000) override the default above.
 RUN useradd -m -u 1000 appuser
 USER appuser
-EXPOSE 7860
+EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
-    CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '7860') + '/api/health', timeout=4)"
+    CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '8000') + '/api/health', timeout=4)"
 
 CMD ["sh", "-c", "uvicorn quickserve.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

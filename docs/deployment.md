@@ -1,136 +1,141 @@
 # Deployment (free tier)
 
+Live setup: frontend `https://quickserve-mu.vercel.app`, API `https://quickserve-api-19k4.onrender.com`.
+
 ```
-browser ──https──▶ Vercel (Next.js frontend)
+browser ──https──▶ Vercel (Next.js frontend, static + client JS)
    │
-   └──https / wss──▶ Hugging Face Space (Docker, this repo) ──▶ MongoDB Atlas M0
-                          │                                  ──▶ Groq Whisper API (speech)
-                          │                                  ──▶ OpenRouter (optional LLM fallback)
-                          └── Edge TTS (no key)
+   └──https / wss──▶ Render web service (Docker, this repo) ──▶ MongoDB Atlas M0
+                          │                                  ──▶ Groq Whisper API (speech → text)
+                          │                                  ──▶ Edge TTS (text → speech, no key)
+                          └─ built-in order engine           ──▶ OpenRouter (optional LLM fallback)
 ```
 
-| Piece | Service | Cost / limits |
+| Piece | Service | Free-tier limits |
 |---|---|---|
-| API | Hugging Face Space, Docker SDK, CPU basic (2 vCPU, 16 GB) | free; sleeps after ~48 h without traffic, first request then takes ~1 min |
-| Database | MongoDB Atlas M0 | free; 512 MB |
-| Speech | Groq `whisper-large-v3` | free tier, rate-limited (check your limits at console.groq.com) |
-| Order engine | built-in (`NLU_MODE=hybrid`) | in-process, no quota; the LLM is only a fallback |
-| Frontend | Vercel Hobby | free |
+| API | Render web service, Docker runtime, **Free** instance | 512 MB RAM (the app uses ~150 MB), small shared CPU; **sleeps after 15 min without traffic**, the next request waits ~1 min while it wakes |
+| Database | MongoDB Atlas M0 | 512 MB storage |
+| Speech | Groq `whisper-large-v3` | rate-limited; see your limits at console.groq.com |
+| Order engine | built-in, in-process (`NLU_MODE=hybrid`) | none; the LLM is only a fallback |
+| Frontend | Vercel Hobby | free for personal projects |
 
-The fine-tuned Whisper model needs a GPU, so it stays local (`ASR_BACKEND=local_whisper`);
-online the API uses hosted large-v3 (`ASR_BACKEND=hosted`, the Docker image's default).
+The fine-tuned Whisper model needs a GPU, so it stays local (`ASR_BACKEND=local_whisper`).
+Online, the API uses hosted large-v3 (`ASR_BACKEND=hosted`, the Docker image's default).
 
-Do the steps in order: each one produces a value the next one needs.
+Do the steps in order: each produces a value the next one needs.
 
 ## 1. Database: MongoDB Atlas
 
-1. Create a free account at <https://cloud.mongodb.com> → **Create** a cluster → **M0 (Free)**.
-2. **Database Access** → add a user with a generated password (role: *Read and write to any database*).
-3. **Network Access** → add `0.0.0.0/0`. Hugging Face Spaces have no fixed outbound IP.
-   The password is the protection; keep it long and random.
-4. **Connect → Drivers** → copy the connection string:
-   `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority`
-5. Load the menu (from this repo, any machine):
+1. <https://cloud.mongodb.com> → **Create** a cluster → **M0 (Free)**.
+2. **Security → Database Access** → add a database user. Use **Autogenerate Secure Password**:
+   letters and digits only, so nothing needs URL-encoding. (This is not your Atlas login.)
+3. **Security → Network Access** → add `0.0.0.0/0`. Render's free instances have no fixed
+   outbound IP, so the password is the protection.
+4. Connection string (**Connect → Drivers**), with the real password and no `< >`:
+   `mongodb+srv://<user>:<password>@<cluster-host>/`
+5. Load the menu (from this repo, on any machine). This also proves the string works:
 
    ```bash
    python -B scripts/menu_seed.py import --url "mongodb+srv://..."
+   # → imported 41 menu items, 5 promotions into database 'quickserve'
    ```
 
-   It upserts 41 menu items and 5 promotions into the `quickserve` database. Rerun it
-   whenever `seed/menu.json` changes; it never deletes anything. Sessions and orders
-   are created by the app.
+   It upserts `seed/menu.json` (safe to rerun, never deletes). Sessions and orders are
+   created by the app.
 
 ## 2. Speech: Groq API key
 
-1. Sign up at <https://console.groq.com> → **API Keys** → create a key.
-2. Keep it for step 3 (`ASR_API_KEY`). Nothing else to set: the URL and model defaults
-   point at Groq.
+<https://console.groq.com> → **API Keys** → create a key (`gsk_...`). It goes into Render
+in step 3 as `ASR_API_KEY`. URL and model defaults already point at Groq.
 
-Language hints: English utterances get the menu names as a prompt; Hindi and Marathi
-are sent with their language code only.
+## 3. API: Render
 
-## 3. API: Hugging Face Space
+1. <https://render.com> → sign up with GitHub.
+2. **New + → Web Service → Git Provider** → allow Render's GitHub app to see
+   `quickserve-backend` (private repos are fine) → select it.
+3. Settings:
 
-1. Create an account at <https://huggingface.co> → **New Space** →
-   SDK **Docker** (blank template), hardware **CPU basic**, visibility of your choice.
-   Name it e.g. `quickserve-api`; its URL becomes `https://<user>-quickserve-api.hf.space`.
-   (A private Space is not reachable from the browser without a token: make it public.)
-2. Space → **Settings → Variables and secrets**:
+   | Field | Value |
+   |---|---|
+   | Name | `quickserve-api` (Render may add a suffix, e.g. `quickserve-api-19k4`) |
+   | Region | Singapore (closest to India) |
+   | Branch | `main` |
+   | Language | **Docker** (detected from the `Dockerfile`) |
+   | Root Directory | empty |
+   | Instance Type | **Free** |
+   | Health Check Path (Advanced) | `/api/health` |
+   | Auto-Deploy (Advanced) | *After CI checks pass* if offered, else *On Commit* |
 
-   | Name | Kind | Value |
-   |---|---|---|
-   | `MONGODB_URL` | secret | Atlas string from step 1 |
-   | `ASR_API_KEY` | secret | Groq key from step 2 |
-   | `OPENROUTER_API_KEY` | secret | optional: LLM fallback for sentences the built-in engine does not understand |
-   | `CORS_ORIGINS` | variable | your Vercel URL from step 5, e.g. `https://quickserve.vercel.app` (comma-separate several; fill in after step 5) |
-   | `NLU_MODE` | variable | optional: `rules` to never call an LLM (default `hybrid`) |
+4. **Environment** variables:
+
+   | Key | Value |
+   |---|---|
+   | `MONGODB_URL` | Atlas string from step 1 |
+   | `ASR_API_KEY` | Groq key from step 2 |
+   | `CORS_ORIGINS` | the Vercel URL from step 4, **exactly**: `https://quickserve-mu.vercel.app` (comma-separate several; a trailing `/` is tolerated) |
+   | `OPENROUTER_API_KEY` | optional: LLM fallback for sentences the built-in engine does not understand |
+   | `NLU_MODE` | optional: `rules` never calls an LLM (default `hybrid`) |
 
    Already set by the Dockerfile: `ENVIRONMENT=production`, `ASR_BACKEND=hosted`,
-   `NLU_MODE=hybrid`, `LLM_WARMUP_ENABLED=false`, port 7860.
-   Leave `ASR_DEBUG_DIR` unset: it would store customers' voices.
-   Payment stays in mock mode unless you set `PAYMENT_GATEWAY_MODE=live` and the provider keys.
-3. Hugging Face → **Settings → Access Tokens** → create a token with **Write** access.
+   `NLU_MODE=hybrid`, `LLM_WARMUP_ENABLED=false`. Render injects `PORT`.
+   Leave `ASR_DEBUG_DIR` unset (it would store customers' voices). Payment stays in mock
+   mode unless `PAYMENT_GATEWAY_MODE=live` and the provider keys are set.
+5. **Create Web Service**. First build ~3 min. Check `https://<service>.onrender.com/api/health`:
 
-## 4. Automatic deploys: GitHub Actions
+   ```
+   mongodb: connected   whisper: available   tts: available
+   order_engine: hybrid rules_engine: available   llm_fallback: off|on
+   ```
 
-In the `quickserve-backend` GitHub repository → **Settings → Secrets and variables → Actions**:
+Every push to `main` redeploys. Changing an environment variable restarts the service.
 
-| Name | Kind | Value |
-|---|---|---|
-| `HF_TOKEN` | secret | the write token from step 3 |
-| `HF_SPACE` | variable | `<hf-user>/quickserve-api` |
+## 4. Frontend: Vercel
 
-Then **Actions → Deploy to Hugging Face Space → Run workflow** (or push to `main`; it
-runs after CI passes). The workflow copies `Dockerfile`, `requirements/`, `src/`, `seed/`,
-`scripts/menu_seed.py` and `deploy/huggingface/README.md` (the Space card) into the Space;
-the Space builds the image (~5 min) and starts it.
-
-Check: `https://<user>-quickserve-api.hf.space/api/health` should show
-`mongodb: connected`, `whisper: available` (hosted), `tts: available`,
-`rules_engine: available`. The Space's **Logs** tab shows startup problems
-(a missing or rejected `ASR_API_KEY` is logged by name, never by value).
-
-Manual alternative without Actions: clone the Space repo, copy the same files in, push.
-
-## 5. Frontend: Vercel
-
-1. <https://vercel.com> → **Add New → Project** → import `quickserve-frontend` (framework: Next.js, defaults).
+1. <https://vercel.com> → sign up with GitHub (Hobby) → **Add New → Project** → import
+   `quickserve-frontend`. Framework preset **Next.js**, defaults for everything else.
 2. **Environment Variables** (Production and Preview):
 
-   | Name | Value |
+   | Key | Value |
    |---|---|
-   | `NEXT_PUBLIC_API_BASE_URL` | `https://<user>-quickserve-api.hf.space` |
+   | `NEXT_PUBLIC_API_BASE_URL` | `https://quickserve-api-19k4.onrender.com` |
 
-   `NEXT_PUBLIC_WS_BASE_URL` is derived from it (`https` → `wss`); set it only if the
-   WebSocket lives elsewhere. `NEXT_PUBLIC_*` values are baked in at build time, so
-   **redeploy** after changing them.
-3. Deploy, copy the production URL, and put it in the Space's `CORS_ORIGINS` (step 3).
-   The Space restarts when a variable changes.
+   The WebSocket URL is derived (`https` → `wss`). `NEXT_PUBLIC_*` values are baked in at
+   build time: after changing one, **Deployments → ⋯ → Redeploy**. Never put secrets here.
+3. **Deploy**, then put the production URL into Render's `CORS_ORIGINS` (step 3.4).
 
-## 6. Smoke test
+## 5. Check end to end
 
 ```bash
-python scripts/smoke_test.py https://<user>-quickserve-api.hf.space
+python scripts/smoke_test.py https://quickserve-api-19k4.onrender.com
+python -B scripts/live_voice_check.py --url wss://quickserve-api-19k4.onrender.com/ws/audio-stream \
+    --text "two mountain dew and one chicken zinger burger please"
 ```
 
-Then open the Vercel URL, allow the microphone and speak an order.
+The second one speaks an order over the real WebSocket (Groq → engine → Edge TTS) and
+prints every event. Then open the site, allow the microphone and order by voice.
 
-## Running the same image locally
+## CI
+
+`.github/workflows/ci.yml` runs on every push/PR: the test suite, an order-engine accuracy
+report, and a Docker build. Render deploys by itself through its GitHub integration; with
+*After CI checks pass* it waits for this workflow.
+
+## Running the production image locally
 
 ```bash
 docker build -t quickserve-api .
-docker run --rm -p 8001:7860 --env-file .env -e ASR_BACKEND=hosted quickserve-api
+docker run --rm -p 8001:8000 --env-file .env -e ASR_BACKEND=hosted \
+    -e MONGODB_URL=mongodb://host.docker.internal:27017 quickserve-api
 ```
-
-`MONGODB_URL=mongodb://host.docker.internal:27017` reaches MongoDB on the host from inside the container.
 
 ## Troubleshooting
 
 | Symptom | Cause |
 |---|---|
-| Browser: CORS error | `CORS_ORIGINS` does not contain the exact Vercel origin (scheme, no trailing slash) |
-| Voice connects then nothing is heard | `ASR_API_KEY` missing/rejected (`/api/health` → whisper unavailable), or Groq rate limit (429 in Space logs) |
-| First request very slow | the Space was asleep; it wakes on the first request |
-| `mongodb: disconnected` | Atlas network access lacks `0.0.0.0/0`, or the password in the URL contains unescaped `@ : /` |
-| Empty menu | step 1.5 (`menu_seed.py import`) not run against Atlas |
-| Mixed-content / WebSocket blocked | `NEXT_PUBLIC_API_BASE_URL` is `http://`; it must be `https://` |
+| Deploy log: `bad auth : authentication failed` | wrong user/password in `MONGODB_URL` (placeholder `< >` left in, Atlas login used instead of the database user, unencoded `@ : / #`). Test the string with `menu_seed.py import` first |
+| Deploy log: timeout connecting to Atlas | Network Access lacks `0.0.0.0/0` |
+| Browser: CORS error, menu does not load | `CORS_ORIGINS` does not contain the exact site origin (`https://`, no path) |
+| First request after a while takes ~1 min | the free instance was asleep |
+| Voice connects but nothing is recognised | `ASR_API_KEY` missing/rejected (`/api/health` → whisper unavailable) or Groq rate limit (429 in Render logs) |
+| Empty menu | step 1.5 not run against Atlas |
+| Site calls `localhost:8001` | `NEXT_PUBLIC_API_BASE_URL` was not set when Vercel built; set it and redeploy |

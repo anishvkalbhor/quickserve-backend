@@ -2,7 +2,7 @@
 
 Real-time voice ordering. The browser streams microphone audio; the server
 detects the end of each utterance, transcribes it, runs one conversation turn
-(LLM + cart + payment) and streams the spoken reply back.
+(order engine + cart + payment) and streams the spoken reply back.
 
 Source of truth in code: [`ws/protocol.py`](../src/quickserve/ws/protocol.py) (message
 builders) and [`ws/audio_stream.py`](../src/quickserve/ws/audio_stream.py) (behaviour).

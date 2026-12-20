@@ -1,6 +1,6 @@
 """Hosted Whisper speech-to-text (``ASR_BACKEND=hosted``).
 
-For deployments without a GPU (e.g. a free Hugging Face Space): audio goes to an
+For deployments without a GPU (e.g. Render's free web service): audio goes to an
 OpenAI-compatible ``/audio/transcriptions`` API. Default: Groq (free tier,
 ``whisper-large-v3``). Any compatible URL / model can be set instead.
 
