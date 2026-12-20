@@ -16,7 +16,7 @@ def test_secrets_are_masked_in_repr(monkeypatch):
 
 
 def test_cors_origins_parsing(monkeypatch):
-    monkeypatch.setenv("CORS_ORIGINS", " https://a.example , https://b.example ,,")
+    monkeypatch.setenv("CORS_ORIGINS", " https://a.example , https://b.example/ ,,")
     assert Settings(_env_file=None).cors_origins_list == ["https://a.example", "https://b.example"]
 
 
