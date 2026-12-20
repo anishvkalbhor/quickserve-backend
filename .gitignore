@@ -20,8 +20,11 @@ models/
 *.mp3
 *.wav
 *.webm
-data/
-logs/
+# only the top-level data folder: src/quickserve/services/nlu/data/ is source (training data)
+/data/
+/logs/
+# ASR_DEBUG_DIR captures (customers' voices)
+asr_samples/
 
 .DS_Store
 Thumbs.db

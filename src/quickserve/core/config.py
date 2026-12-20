@@ -67,10 +67,10 @@ class Settings(BaseSettings):
     openrouter_api_key: Optional[SecretStr] = None
     llm_base_url: str = "https://openrouter.ai/api/v1/chat/completions"
     # Free models are retired often (the legacy default, openai/gpt-oss-120b:free, is gone).
-    # These defaults were verified on 2026-12-13 against the real order prompt; when they
+    # These defaults were verified on 2026-12-20 against the real order prompt; when they
     # stop working run scripts/list_openrouter_models.py and set LLM_MODEL / LLM_FALLBACK_MODELS.
-    llm_model: str = "arcee-ai/trinity-large-preview:free"
-    llm_fallback_models: str = "openai/gpt-oss-120b:free,openai/gpt-oss-20b:free"
+    llm_model: str = "z-ai/glm-5.3:free"
+    llm_fallback_models: str = "nvidia/nemotron-3.5-super-vl:free,prime-intellect/intellect-4:free"
     llm_max_tokens: int = 1024  # 512 truncated the JSON turn on reasoning models
     # Reasoning models spend max_tokens on hidden "thinking" and can return an empty reply
     # (finish_reason=length). "low" keeps them within budget; muse-ember needs it. Models
@@ -85,8 +85,19 @@ class Settings(BaseSettings):
 
     # ── Speech recognition (ASR) ─────────────────────────────────────────
     # local_whisper: fine-tuned Whisper on this machine (needs requirements/ml.txt + GPU)
-    # none:          no ASR (hosted demo without a GPU; chat/text still works)
+    # hosted:        a Whisper speech-to-text API (Groq by default; any OpenAI-compatible
+    #                /audio/transcriptions endpoint). For GPU-less hosting. Needs ASR_API_KEY.
+    # none:          no ASR (chat/text still works, voice endpoints answer 503)
     asr_backend: str = "local_whisper"
+    asr_api_key: Optional[SecretStr] = None
+    asr_api_url: str = "https://api.groq.com/openai/v1/audio/transcriptions"
+    # whisper-large-v3 (most accurate) or whisper-large-v3-turbo (cheaper on paid plans)
+    asr_api_model: str = "whisper-large-v3"
+    asr_api_timeout_seconds: float = 30
+    # The hosted (stock) Whisper reports a working no-speech probability, unlike the local
+    # fine-tune: utterances where every segment is at least this likely to be silence/noise
+    # come back empty. 1.0 = off.
+    asr_api_no_speech_threshold: float = 0.6
     whisper_model_dir: str = "models/whisper_merged"  # merged LoRA model (see scripts/merge_whisper_lora.py)
     whisper_base_model: str = "openai/whisper-large-v2"
     whisper_adapter_model: str = "tannmayy14/whisper-finetuned-final"

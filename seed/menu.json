@@ -1,0 +1,1527 @@
+{
+ "menu_items": [
+  {
+   "id": 1,
+   "name": "2 Pc Hot & Crispy Chicken",
+   "price": 179,
+   "description": "Two pieces of signature Hot & Crispy chicken.",
+   "category": "chicken",
+   "popular": true,
+   "search_keywords": [
+    "2",
+    "pc",
+    "hot",
+    "&",
+    "crispy",
+    "chicken"
+   ],
+   "available": true,
+   "canonical_id": "2_pc_hot_crispy_chicken",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.238Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "2 piece hot crispy chicken",
+    "2 piece hot and crispy chicken",
+    "2 piece hot and crispy",
+    "2 piece hot crispy",
+    "2 pc hot and crispy chicken",
+    "2 pc hot crispy chicken",
+    "2 pc hot crispy",
+    "2 hot crispy",
+    "2 hot and crispy",
+    "hot crispy chicken",
+    "hot and crispy chicken",
+    "hot crispy",
+    "hot and crispy"
+   ],
+   "image_url": "/menu-images/2_pc_hot_crispy_chicken.jpg"
+  },
+  {
+   "id": 2,
+   "name": "4 Pc Hot & Crispy Chicken",
+   "price": 349,
+   "description": "Four pieces of signature Hot & Crispy chicken.",
+   "category": "chicken",
+   "family": true,
+   "search_keywords": [
+    "4",
+    "pc",
+    "hot",
+    "&",
+    "crispy",
+    "chicken"
+   ],
+   "available": true,
+   "canonical_id": "4_pc_hot_crispy_chicken",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.240Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "4 piece hot crispy chicken",
+    "4 piece hot and crispy chicken",
+    "4 piece hot and crispy",
+    "4 piece hot crispy",
+    "4 pc hot and crispy chicken",
+    "4 pc hot crispy chicken",
+    "4 pc hot crispy",
+    "4 hot crispy",
+    "4 hot and crispy",
+    "hot crispy chicken",
+    "hot and crispy chicken",
+    "hot crispy",
+    "hot and crispy"
+   ],
+   "image_url": "/menu-images/4_pc_hot_crispy_chicken.jpg"
+  },
+  {
+   "id": 3,
+   "name": "6 Pc Hot & Crispy Chicken",
+   "price": 499,
+   "description": "Six pieces of signature Hot & Crispy chicken.",
+   "category": "chicken",
+   "family": true,
+   "popular": true,
+   "search_keywords": [
+    "6",
+    "pc",
+    "hot",
+    "&",
+    "crispy",
+    "chicken"
+   ],
+   "available": true,
+   "canonical_id": "6_pc_hot_crispy_chicken",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.243Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "6 piece hot crispy chicken",
+    "6 piece hot and crispy chicken",
+    "6 piece hot and crispy",
+    "6 piece hot crispy",
+    "6 pc hot and crispy chicken",
+    "6 pc hot crispy chicken",
+    "6 pc hot crispy",
+    "6 hot crispy",
+    "6 hot and crispy",
+    "hot crispy chicken",
+    "hot and crispy chicken",
+    "hot crispy",
+    "hot and crispy"
+   ],
+   "image_url": "/menu-images/6_pc_hot_crispy_chicken.jpg"
+  },
+  {
+   "id": 4,
+   "name": "8 Pc Hot & Crispy Chicken",
+   "price": 649,
+   "description": "Eight pieces of signature Hot & Crispy chicken.",
+   "category": "chicken",
+   "family": true,
+   "search_keywords": [
+    "8",
+    "pc",
+    "hot",
+    "&",
+    "crispy",
+    "chicken"
+   ],
+   "available": true,
+   "canonical_id": "8_pc_hot_crispy_chicken",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.246Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "8 piece hot crispy chicken",
+    "8 piece hot and crispy chicken",
+    "8 piece hot and crispy",
+    "8 piece hot crispy",
+    "8 pc hot and crispy chicken",
+    "8 pc hot crispy chicken",
+    "8 pc hot crispy",
+    "8 hot crispy",
+    "8 hot and crispy",
+    "hot crispy chicken",
+    "hot and crispy chicken",
+    "hot crispy",
+    "hot and crispy"
+   ],
+   "image_url": "/menu-images/8_pc_hot_crispy_chicken.jpg"
+  },
+  {
+   "id": 5,
+   "name": "10 Pc Hot & Crispy Chicken",
+   "price": 799,
+   "description": "Ten pieces of signature Hot & Crispy chicken.",
+   "category": "chicken",
+   "family": true,
+   "search_keywords": [
+    "10",
+    "pc",
+    "hot",
+    "&",
+    "crispy",
+    "chicken"
+   ],
+   "available": true,
+   "canonical_id": "10_pc_hot_crispy_chicken",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.247Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "10 piece hot crispy chicken",
+    "10 piece hot and crispy chicken",
+    "10 piece hot and crispy",
+    "10 piece hot crispy",
+    "10 pc hot and crispy chicken",
+    "10 pc hot crispy chicken",
+    "10 pc hot crispy",
+    "10 hot crispy",
+    "10 hot and crispy",
+    "hot crispy chicken",
+    "hot and crispy chicken",
+    "hot crispy",
+    "hot and crispy"
+   ],
+   "image_url": "/menu-images/10_pc_hot_crispy_chicken.jpg"
+  },
+  {
+   "id": 6,
+   "name": "12 Pc Hot & Crispy Chicken",
+   "price": 899,
+   "description": "Twelve pieces of signature Hot & Crispy chicken.",
+   "category": "chicken",
+   "family": true,
+   "search_keywords": [
+    "12",
+    "pc",
+    "hot",
+    "&",
+    "crispy",
+    "chicken"
+   ],
+   "available": true,
+   "canonical_id": "12_pc_hot_crispy_chicken",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.248Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "12 piece hot crispy chicken",
+    "12 piece hot and crispy chicken",
+    "12 piece hot and crispy",
+    "12 piece hot crispy",
+    "12 pc hot and crispy chicken",
+    "12 pc hot crispy chicken",
+    "12 pc hot crispy",
+    "12 hot crispy",
+    "12 hot and crispy",
+    "hot crispy chicken",
+    "hot and crispy chicken",
+    "hot crispy",
+    "hot and crispy"
+   ],
+   "image_url": "/menu-images/12_pc_hot_crispy_chicken.jpg"
+  },
+  {
+   "id": 7,
+   "name": "6 Pc Peri Peri Chicken",
+   "price": 549,
+   "description": "Six pieces of fiery Peri Peri chicken.",
+   "category": "chicken",
+   "spicy": true,
+   "family": true,
+   "search_keywords": [
+    "6",
+    "pc",
+    "peri",
+    "peri",
+    "chicken"
+   ],
+   "available": true,
+   "canonical_id": "6_pc_peri_peri_chicken",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.250Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "6 piece peri peri chicken",
+    "6 piece peri peri",
+    "6 pc peri peri chicken",
+    "6 pc peri peri",
+    "6 peri peri",
+    "6 peri peri chicken",
+    "peri peri chicken",
+    "peri peri"
+   ],
+   "image_url": "/menu-images/6_pc_peri_peri_chicken.jpg"
+  },
+  {
+   "id": 8,
+   "name": "8 Pc Peri Peri Chicken",
+   "price": 699,
+   "description": "Eight pieces of fiery Peri Peri chicken.",
+   "category": "chicken",
+   "spicy": true,
+   "family": true,
+   "search_keywords": [
+    "8",
+    "pc",
+    "peri",
+    "peri",
+    "chicken"
+   ],
+   "available": true,
+   "canonical_id": "8_pc_peri_peri_chicken",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.252Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "8 piece peri peri chicken",
+    "8 piece peri peri",
+    "8 pc peri peri chicken",
+    "8 pc peri peri",
+    "8 peri peri",
+    "8 peri peri chicken",
+    "peri peri chicken",
+    "peri peri"
+   ],
+   "image_url": "/menu-images/8_pc_peri_peri_chicken.jpg"
+  },
+  {
+   "id": 9,
+   "name": "Regular Chicken Popcorn",
+   "price": 129,
+   "description": "Bite-sized pieces of tender chicken.",
+   "category": "chicken",
+   "popular": true,
+   "search_keywords": [
+    "regular",
+    "chicken",
+    "popcorn"
+   ],
+   "available": true,
+   "canonical_id": "regular_chicken_popcorn",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.256Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/regular_chicken_popcorn.jpg"
+  },
+  {
+   "id": 10,
+   "name": "Large Chicken Popcorn",
+   "price": 179,
+   "description": "A larger portion of bite-sized tender chicken.",
+   "category": "chicken",
+   "search_keywords": [
+    "large",
+    "chicken",
+    "popcorn"
+   ],
+   "available": true,
+   "canonical_id": "large_chicken_popcorn",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.259Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/large_chicken_popcorn.jpg"
+  },
+  {
+   "id": 11,
+   "name": "Chicken Strips",
+   "price": 169,
+   "description": "Tender, juicy, and crispy chicken strips.",
+   "category": "chicken",
+   "search_keywords": [
+    "chicken",
+    "strips"
+   ],
+   "available": true,
+   "canonical_id": "chicken_strips",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.261Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "chicken tenders",
+    "chicken tender",
+    "denders",
+    "tender",
+    "tenders",
+    "chicken strips",
+    "chicken strip",
+    "strips",
+    "strip"
+   ],
+   "image_url": "/menu-images/chicken_strips.jpg"
+  },
+  {
+   "id": 12,
+   "name": "Hot Wings",
+   "price": 169,
+   "description": "Spicy and crispy chicken wings.",
+   "category": "chicken",
+   "spicy": true,
+   "popular": true,
+   "search_keywords": [
+    "hot",
+    "wings"
+   ],
+   "available": true,
+   "canonical_id": "hot_wings",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.264Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "hot wing",
+    "hotwings",
+    "wings",
+    "hot wings",
+    "wing",
+    "hotwing"
+   ],
+   "image_url": "/menu-images/hot_wings.jpg"
+  },
+  {
+   "id": 20,
+   "name": "Veg Zinger Burger",
+   "price": 139,
+   "description": "A crispy veg patty with a zesty sauce.",
+   "category": "burgers",
+   "vegetarian": true,
+   "search_keywords": [
+    "veg",
+    "zinger",
+    "burger"
+   ],
+   "available": true,
+   "canonical_id": "veg_zinger_burger",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.266Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "zingar",
+    "singer",
+    "zinger",
+    "veg zinger burger",
+    "vegetarian zinger"
+   ],
+   "image_url": "/menu-images/veg_zinger_burger.jpg"
+  },
+  {
+   "id": 21,
+   "name": "Chicken Zinger Burger",
+   "price": 169,
+   "description": "Signature spicy chicken fillet with lettuce and mayo.",
+   "category": "burgers",
+   "popular": true,
+   "spicy": true,
+   "search_keywords": [
+    "chicken",
+    "zinger",
+    "burger"
+   ],
+   "available": true,
+   "canonical_id": "chicken_zinger_burger",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.269Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "zingar",
+    "singer",
+    "zinger",
+    "chicken zinger burger",
+    "zinger burger",
+    "chicken zinger"
+   ],
+   "image_url": "/menu-images/chicken_zinger_burger.jpg"
+  },
+  {
+   "id": 22,
+   "name": "Double Chicken Zinger",
+   "price": 219,
+   "description": "Two spicy chicken fillets for double the fun.",
+   "category": "burgers",
+   "premium": true,
+   "spicy": true,
+   "search_keywords": [
+    "double",
+    "chicken",
+    "zinger"
+   ],
+   "available": true,
+   "canonical_id": "double_chicken_zinger",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.272Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "zingar",
+    "singer",
+    "zinger",
+    "chicken zinger burger",
+    "zinger burger",
+    "chicken zinger",
+    "double zinger",
+    "double chicken zinger"
+   ],
+   "image_url": "/menu-images/double_chicken_zinger.jpg"
+  },
+  {
+   "id": 23,
+   "name": "Tandoori Zinger Burger",
+   "price": 189,
+   "description": "A zinger with a tandoori twist.",
+   "category": "burgers",
+   "spicy": true,
+   "search_keywords": [
+    "tandoori",
+    "zinger",
+    "burger"
+   ],
+   "available": true,
+   "canonical_id": "tandoori_zinger_burger",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.275Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "zingar",
+    "singer",
+    "zinger",
+    "tandoori burger",
+    "tandoori zinger burger"
+   ],
+   "image_url": "/menu-images/tandoori_zinger_burger.jpg"
+  },
+  {
+   "id": 24,
+   "name": "Classic Chicken Burger",
+   "price": 149,
+   "description": "A simple and classic crispy chicken burger.",
+   "category": "burgers",
+   "search_keywords": [
+    "classic",
+    "chicken",
+    "burger"
+   ],
+   "available": true,
+   "canonical_id": "classic_chicken_burger",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.277Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/classic_chicken_burger.jpg"
+  },
+  {
+   "id": 25,
+   "name": "Zinger Pro Burger",
+   "price": 229,
+   "description": "The ultimate zinger experience.",
+   "category": "burgers",
+   "premium": true,
+   "spicy": true,
+   "search_keywords": [
+    "zinger",
+    "pro",
+    "burger"
+   ],
+   "available": true,
+   "canonical_id": "zinger_pro_burger",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.279Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "zingar",
+    "singer",
+    "zinger"
+   ],
+   "image_url": "/menu-images/zinger_pro_burger.jpg"
+  },
+  {
+   "id": 26,
+   "name": "Classic Zinger Burger",
+   "price": 189,
+   "description": "The classic zinger experience.",
+   "category": "burgers",
+   "spicy": true,
+   "search_keywords": [
+    "classic",
+    "zinger",
+    "burger"
+   ],
+   "available": true,
+   "canonical_id": "classic_zinger_burger",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.284Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "zingar",
+    "singer",
+    "zinger"
+   ],
+   "image_url": "/menu-images/classic_zinger_burger.jpg"
+  },
+  {
+   "id": 30,
+   "name": "Ultimate Savings Bucket",
+   "price": 659,
+   "description": "A bucket full of savings and chicken.",
+   "category": "combos",
+   "family": true,
+   "popular": true,
+   "search_keywords": [
+    "ultimate",
+    "savings",
+    "bucket"
+   ],
+   "available": true,
+   "canonical_id": "ultimate_savings_bucket",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.287Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/ultimate_savings_bucket.jpg"
+  },
+  {
+   "id": 31,
+   "name": "All-in-One Bucket",
+   "price": 519,
+   "description": "A complete meal in a bucket.",
+   "category": "combos",
+   "family": true,
+   "search_keywords": [
+    "all-in-one",
+    "bucket"
+   ],
+   "available": true,
+   "canonical_id": "all_in_one_bucket",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.290Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/all_in_one_bucket.jpg"
+  },
+  {
+   "id": 32,
+   "name": "10 Pc Strips Bucket",
+   "price": 469,
+   "description": "Ten crispy chicken strips in a bucket.",
+   "category": "combos",
+   "family": true,
+   "search_keywords": [
+    "10",
+    "pc",
+    "strips",
+    "bucket"
+   ],
+   "available": true,
+   "canonical_id": "10_pc_strips_bucket",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.294Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/10_pc_strips_bucket.jpg"
+  },
+  {
+   "id": 33,
+   "name": "Zinger Burger Box",
+   "price": 299,
+   "description": "A meal box with a Zinger Burger and sides.",
+   "category": "combos",
+   "popular": true,
+   "search_keywords": [
+    "zinger",
+    "burger",
+    "box"
+   ],
+   "available": true,
+   "canonical_id": "zinger_burger_box",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.296Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "zingar",
+    "singer",
+    "zinger"
+   ],
+   "image_url": "/menu-images/zinger_burger_box.jpg"
+  },
+  {
+   "id": 34,
+   "name": "Veg Zinger Box",
+   "price": 279,
+   "description": "A meal box with a Veg Zinger and sides.",
+   "category": "combos",
+   "vegetarian": true,
+   "search_keywords": [
+    "veg",
+    "zinger",
+    "box"
+   ],
+   "available": true,
+   "canonical_id": "veg_zinger_box",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.299Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "zingar",
+    "singer",
+    "zinger",
+    "veg zinger burger",
+    "vegetarian zinger"
+   ],
+   "image_url": "/menu-images/veg_zinger_box.jpg"
+  },
+  {
+   "id": 35,
+   "name": "Chicken Meal Box",
+   "price": 349,
+   "description": "A complete chicken meal in a box.",
+   "category": "combos",
+   "search_keywords": [
+    "chicken",
+    "meal",
+    "box"
+   ],
+   "available": true,
+   "canonical_id": "chicken_meal_box",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.303Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/chicken_meal_box.jpg"
+  },
+  {
+   "id": 36,
+   "name": "Popcorn Chicken Box",
+   "price": 329,
+   "description": "A meal box with Popcorn Chicken and sides.",
+   "category": "combos",
+   "search_keywords": [
+    "popcorn",
+    "chicken",
+    "box"
+   ],
+   "available": true,
+   "canonical_id": "popcorn_chicken_box",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.304Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "pop corn chicken",
+    "popcorn",
+    "popcorn chicken",
+    "chicken popcorn",
+    "pop corn",
+    "popcorns"
+   ],
+   "image_url": "/menu-images/popcorn_chicken_box.jpg"
+  },
+  {
+   "id": 40,
+   "name": "Veg Strips",
+   "price": 119,
+   "description": "Crispy vegetarian strips.",
+   "category": "sides",
+   "vegetarian": true,
+   "search_keywords": [
+    "veg",
+    "strips"
+   ],
+   "available": true,
+   "canonical_id": "veg_strips",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.306Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/veg_strips.jpg"
+  },
+  {
+   "id": 41,
+   "name": "French Fries",
+   "price": 109,
+   "description": "Classic golden french fries.",
+   "category": "sides",
+   "popular": true,
+   "search_keywords": [
+    "french",
+    "fries"
+   ],
+   "available": true,
+   "canonical_id": "french_fries",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.307Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "french fries",
+    "chips"
+   ],
+   "image_url": "/menu-images/french_fries.jpg"
+  },
+  {
+   "id": 42,
+   "name": "Large Fries",
+   "price": 129,
+   "description": "A larger portion of french fries.",
+   "category": "sides",
+   "search_keywords": [
+    "large",
+    "fries"
+   ],
+   "available": true,
+   "canonical_id": "large_fries",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.309Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "french fries",
+    "chips",
+    "large fries",
+    "big fries"
+   ],
+   "image_url": "/menu-images/large_fries.jpg"
+  },
+  {
+   "id": 43,
+   "name": "Peri Peri Fries",
+   "price": 139,
+   "description": "Fries with a spicy peri peri seasoning.",
+   "category": "sides",
+   "spicy": true,
+   "search_keywords": [
+    "peri",
+    "peri",
+    "fries"
+   ],
+   "available": true,
+   "canonical_id": "peri_peri_fries",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.312Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "peri peri"
+   ],
+   "image_url": "/menu-images/peri_peri_fries.jpg"
+  },
+  {
+   "id": 44,
+   "name": "Cheese Fries",
+   "price": 149,
+   "description": "Fries topped with cheese.",
+   "category": "sides",
+   "search_keywords": [
+    "cheese",
+    "fries"
+   ],
+   "available": true,
+   "canonical_id": "cheese_fries",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.313Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "french fries",
+    "chips",
+    "cheese fries",
+    "cheesy fries"
+   ],
+   "image_url": "/menu-images/cheese_fries.jpg"
+  },
+  {
+   "id": 50,
+   "name": "Veg Rice Bowl",
+   "price": 149,
+   "description": "A wholesome vegetarian rice bowl.",
+   "category": "rice_bowls",
+   "vegetarian": true,
+   "search_keywords": [
+    "veg",
+    "rice",
+    "bowl"
+   ],
+   "available": true,
+   "canonical_id": "veg_rice_bowl",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.316Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/veg_rice_bowl.jpg"
+  },
+  {
+   "id": 51,
+   "name": "Chicken Rice Bowl",
+   "price": 179,
+   "description": "A delicious rice bowl with chicken.",
+   "category": "rice_bowls",
+   "search_keywords": [
+    "chicken",
+    "rice",
+    "bowl"
+   ],
+   "available": true,
+   "canonical_id": "chicken_rice_bowl",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.319Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/chicken_rice_bowl.jpg"
+  },
+  {
+   "id": 52,
+   "name": "Popcorn Chicken Rice Bowl",
+   "price": 189,
+   "description": "Rice bowl topped with popcorn chicken.",
+   "category": "rice_bowls",
+   "popular": true,
+   "search_keywords": [
+    "popcorn",
+    "chicken",
+    "rice",
+    "bowl"
+   ],
+   "available": true,
+   "canonical_id": "popcorn_chicken_rice_bowl",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.321Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "pop corn chicken",
+    "popcorn",
+    "popcorn chicken",
+    "chicken popcorn",
+    "pop corn",
+    "popcorns"
+   ],
+   "image_url": "/menu-images/popcorn_chicken_rice_bowl.jpg"
+  },
+  {
+   "id": 60,
+   "name": "Chocolate Lava Cake",
+   "price": 99,
+   "description": "Warm chocolate cake with a molten center.",
+   "category": "desserts",
+   "popular": true,
+   "search_keywords": [
+    "chocolate",
+    "lava",
+    "cake"
+   ],
+   "available": true,
+   "canonical_id": "chocolate_lava_cake",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.322Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/chocolate_lava_cake.jpg"
+  },
+  {
+   "id": 61,
+   "name": "Chocolate Sundae",
+   "price": 99,
+   "description": "A classic chocolate sundae.",
+   "category": "desserts",
+   "search_keywords": [
+    "chocolate",
+    "sundae"
+   ],
+   "available": true,
+   "canonical_id": "chocolate_sundae",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.325Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [],
+   "image_url": "/menu-images/chocolate_sundae.jpg"
+  },
+  {
+   "id": 62,
+   "name": "Soft Serve Ice Cream",
+   "price": 59,
+   "description": "A refreshing soft serve ice cream.",
+   "category": "desserts",
+   "search_keywords": [
+    "soft",
+    "serve",
+    "ice",
+    "cream"
+   ],
+   "available": true,
+   "canonical_id": "soft_serve_ice_cream",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.327Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "ice cream",
+    "soft serve ice cream"
+   ],
+   "image_url": "/menu-images/soft_serve_ice_cream.jpg"
+  },
+  {
+   "id": 70,
+   "name": "Pepsi",
+   "price": 60,
+   "description": "Regular size",
+   "category": "beverages",
+   "search_keywords": [
+    "pepsi"
+   ],
+   "available": true,
+   "canonical_id": "pepsi",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.329Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "pepsy",
+    "pepsie",
+    "pepsis"
+   ],
+   "image_url": "/menu-images/pepsi.jpg"
+  },
+  {
+   "id": 71,
+   "name": "Mirinda",
+   "price": 60,
+   "description": "Regular size",
+   "category": "beverages",
+   "search_keywords": [
+    "mirinda"
+   ],
+   "available": true,
+   "canonical_id": "mirinda",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.332Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "miranda",
+    "mirinda orange"
+   ],
+   "image_url": "/menu-images/mirinda.jpg"
+  },
+  {
+   "id": 72,
+   "name": "7Up",
+   "price": 60,
+   "description": "Regular size",
+   "category": "beverages",
+   "search_keywords": [
+    "7up"
+   ],
+   "available": true,
+   "canonical_id": "7up",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.334Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "7 up",
+    "seven up",
+    "sevenup"
+   ],
+   "image_url": "/menu-images/7up.jpg"
+  },
+  {
+   "id": 73,
+   "name": "Mountain Dew",
+   "price": 60,
+   "description": "Regular size",
+   "category": "beverages",
+   "search_keywords": [
+    "mountain",
+    "dew"
+   ],
+   "available": true,
+   "canonical_id": "mountain_dew",
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.865Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-10T02:05:54.335Z"
+   },
+   "availability_schedule": {
+    "enabled": false,
+    "time_slots": []
+   },
+   "is_temporary": false,
+   "aliases": [
+    "mountain do",
+    "mtn dew",
+    "dew",
+    "mountain dews",
+    "dews",
+    "mountaindew"
+   ],
+   "image_url": "/menu-images/mountain_dew.jpg"
+  }
+ ],
+ "promotions": [
+  {
+   "type": "daily_special",
+   "name": "Zinger Burger Wednesday",
+   "description": "Get a Chicken Zinger Burger for just ₹149!",
+   "discount_percentage": 33,
+   "active": true,
+   "schedule": {
+    "enabled": false,
+    "valid_from": {
+     "$date": "2026-04-04T17:59:37.888Z"
+    },
+    "valid_until": {
+     "$date": "2026-04-05T17:59:37.888Z"
+    },
+    "active_days": [],
+    "active_hours": {},
+    "recurring": false
+   },
+   "priority": 10,
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   }
+  },
+  {
+   "type": "combo_deal",
+   "name": "Zinger Box Deal",
+   "description": "Zinger Burger + Fries + Pepsi",
+   "original_price": 338,
+   "offer_price": 299,
+   "savings": 39,
+   "active": true,
+   "schedule": {
+    "enabled": false,
+    "valid_from": {
+     "$date": "2026-04-04T17:59:37.888Z"
+    },
+    "valid_until": {
+     "$date": "2026-05-04T17:59:37.888Z"
+    },
+    "active_days": [],
+    "active_hours": {},
+    "recurring": false
+   },
+   "priority": 5,
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   }
+  },
+  {
+   "type": "combo_deal",
+   "name": "Family Feast",
+   "description": "4 Pc Hot & Crispy + 4 Pc Hot Wings + 2 Large Fries",
+   "original_price": 746,
+   "offer_price": 659,
+   "savings": 87,
+   "active": true,
+   "schedule": {
+    "enabled": false,
+    "valid_from": {
+     "$date": "2026-04-04T17:59:37.888Z"
+    },
+    "valid_until": {
+     "$date": "2026-05-04T17:59:37.888Z"
+    },
+    "active_days": [],
+    "active_hours": {},
+    "recurring": false
+   },
+   "priority": 5,
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   }
+  },
+  {
+   "type": "upsell",
+   "name": "Upsell for burgers",
+   "description": "Would you like to add fries and a Pepsi for just ₹130?",
+   "upsell_config": {
+    "trigger_type": "category",
+    "trigger_categories": [
+     "burgers"
+    ],
+    "trigger_items": [],
+    "min_order_value": 0,
+    "suggested_items": [],
+    "additional_cost": 130,
+    "ai_priority_score": 50
+   },
+   "active": true,
+   "schedule": {
+    "enabled": false,
+    "valid_from": {
+     "$date": "2026-04-04T17:59:37.888Z"
+    },
+    "valid_until": {
+     "$date": "2027-04-04T17:59:37.888Z"
+    },
+    "active_days": [],
+    "active_hours": {},
+    "recurring": true
+   },
+   "priority": 3,
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   }
+  },
+  {
+   "type": "upsell",
+   "name": "Upsell for chicken",
+   "description": "Add a Pepsi for only ₹60?",
+   "upsell_config": {
+    "trigger_type": "category",
+    "trigger_categories": [
+     "chicken"
+    ],
+    "trigger_items": [],
+    "min_order_value": 0,
+    "suggested_items": [],
+    "additional_cost": 60,
+    "ai_priority_score": 50
+   },
+   "active": true,
+   "schedule": {
+    "enabled": false,
+    "valid_from": {
+     "$date": "2026-04-04T17:59:37.888Z"
+    },
+    "valid_until": {
+     "$date": "2027-04-04T17:59:37.888Z"
+    },
+    "active_days": [],
+    "active_hours": {},
+    "recurring": true
+   },
+   "priority": 3,
+   "created_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   },
+   "updated_at": {
+    "$date": "2026-04-04T17:59:37.888Z"
+   }
+  }
+ ]
+}

@@ -23,7 +23,7 @@ src/quickserve/
     nlu/           built-in engine: intent classifier · menu matcher · cart · dialogue rules
                    data/: training sentences (Rasa format) + held-out test set
     llm/           prompts · pure parsing · OpenRouter client (model fallback) · order service
-    asr/           ASRService interface · local fine-tuned Whisper · factory (ASR_BACKEND)
+    asr/           ASRService interface · local fine-tuned Whisper · hosted Whisper API · factory (ASR_BACKEND)
     tts/           Edge TTS (streaming + files, retry) · text/voice helpers
     menu/          cached menu + pure availability rules
     session/       persistent sessions with a hot cache
@@ -86,15 +86,40 @@ the evaluation.
 ## Run locally
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate              # Windows  (source .venv/bin/activate elsewhere)
-pip install -r requirements/dev.txt
-copy .env.example .env              # then fill in values
+conda create -n quickserve-v2 python=3.11 && conda activate quickserve-v2
+pip install -r requirements/dev.txt          # + requirements/ml.txt for local Whisper
+copy .env.example .env                       # then fill in values
+python -B scripts/menu_seed.py import --url mongodb://localhost:27017   # first run only
 set PYTHONPATH=src
 uvicorn quickserve.main:app --reload --port 8001
 ```
 
 Docs: http://localhost:8001/docs
+
+Or in Docker (the same image that runs online; hosted speech, no GPU):
+
+```bash
+docker build -t quickserve-api .
+docker run --rm -p 8001:7860 -e MONGODB_URL=mongodb://host.docker.internal:27017 -e ASR_API_KEY=... quickserve-api
+```
+
+`seed/menu.json` is the menu (41 items, 5 promotions). `scripts/menu_seed.py export`
+rewrites it from a database; `import` upserts it into one (safe to rerun).
+
+## Deployment
+
+Free hosting: API on a Hugging Face Docker Space, frontend on Vercel, database on
+MongoDB Atlas M0, speech through the Groq Whisper API. Step by step:
+[docs/deployment.md](docs/deployment.md).
+
+| | Locally | Online |
+|---|---|---|
+| Speech (`ASR_BACKEND`) | `local_whisper`: the fine-tuned model on your GPU | `hosted`: Whisper large-v3 via Groq |
+| Order engine (`NLU_MODE`) | `hybrid` | `hybrid` (or `rules` without an LLM key) |
+| Database | local MongoDB | Atlas M0 |
+
+GitHub Actions: `ci.yml` runs the tests and builds the image on every push/PR;
+`deploy-hf.yml` pushes `main` to the Space after CI passes (once `HF_SPACE`/`HF_TOKEN` are set).
 
 The legacy backend uses port 8000, so both can run side by side while the
 migration is verified (`scripts/smoke_test.py`).
@@ -102,7 +127,7 @@ migration is verified (`scripts/smoke_test.py`).
 ## Test
 
 ```bash
-pytest                                              # ~200 unit/API/WebSocket tests; no Mongo, GPU or network
+pytest                                              # ~300 unit/API/WebSocket tests; no Mongo, GPU or network
 python scripts/smoke_test.py http://localhost:8001  # against a running server
 python scripts/smoke_test.py http://localhost:8001 --chat   # + one real LLM turn (uses quota)
 python scripts/live_voice_check.py --rest           # speak an order over the real WebSocket + REST
@@ -119,8 +144,10 @@ see its README.
 ### Voice (local Whisper)
 
 Needs a GPU, `requirements/ml.txt` and a merged model. Point `WHISPER_MODEL_DIR` at an existing
-one, or create it once with `python scripts/merge_whisper_lora.py`. Without a GPU set
-`ASR_BACKEND=none`: chat still works and voice endpoints answer 503.
+one, or create it once with `python scripts/merge_whisper_lora.py`. Without a GPU use
+`ASR_BACKEND=hosted` with a free Groq key in `ASR_API_KEY` (no fine-tune, but large-v3,
+menu names still given as a hint), or `ASR_BACKEND=none`: chat still works and voice
+endpoints answer 503.
 
 How recognition is kept accurate (all configurable, see `.env.example`):
 

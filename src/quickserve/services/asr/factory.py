@@ -22,6 +22,11 @@ def build_asr(settings: Settings) -> Optional[ASRService]:
 
         return LocalWhisperASR(settings)
 
+    if backend in {"hosted", "groq", "api"}:
+        from quickserve.services.asr.hosted import HostedWhisperASR
+
+        return HostedWhisperASR(settings)
+
     raise ValueError(
-        f"Unknown ASR_BACKEND {settings.asr_backend!r}. Use 'local_whisper' or 'none'."
+        f"Unknown ASR_BACKEND {settings.asr_backend!r}. Use 'local_whisper', 'hosted' or 'none'."
     )

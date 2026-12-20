@@ -93,4 +93,4 @@ def test_factory_selects_backend():
     assert isinstance(build_asr(Settings(_env_file=None, asr_backend="local_whisper")), LocalWhisperASR)
     assert isinstance(build_asr(Settings(_env_file=None, asr_backend=" Local_Whisper ")), LocalWhisperASR)
     with pytest.raises(ValueError, match="Unknown ASR_BACKEND"):
-        build_asr(Settings(_env_file=None, asr_backend="groq"))
+        build_asr(Settings(_env_file=None, asr_backend="vosk"))

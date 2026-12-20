@@ -1,0 +1,154 @@
+# Extra training examples written for QuickServe (not from the Rasa project):
+# romanised Hindi / Marathi (Hinglish, Marathinglish) and a few Devanagari phrases
+# for the turns that decide the order (yes / no / confirm / cart). Same format as
+# nlu.yml. unseen.yml stays untouched as the held-out test set.
+version: "3.1"
+nlu:
+- intent: affirm
+  examples: |
+    - haan
+    - haan ji
+    - ha
+    - haa bilkul
+    - ji haan
+    - sahi hai
+    - bilkul sahi
+    - ho
+    - hoy
+    - ho barobar
+    - barobar aahe
+    - हाँ
+    - हां जी
+    - हो
+    - बरोबर
+
+- intent: deny
+  examples: |
+    - nahi
+    - nahin
+    - na
+    - nahi chahiye
+    - nahi yaar
+    - galat hai
+    - nako
+    - nahi nako
+    - chukicha aahe
+    - नहीं
+    - नको
+    - गलत है
+
+- intent: confirm_order
+  examples: |
+    - theek hai order kar do
+    - bas itna hi
+    - bas itna
+    - ho gaya
+    - pakka order kar do
+    - order confirm karo
+    - order place kar do
+    - itna hi chahiye
+    - bas zala
+    - order kara
+    - zala order
+    - itkach
+    - बस इतना ही
+    - ऑर्डर कर दो
+    - हो गया
+    - ऑर्डर करा
+
+- intent: view_cart
+  examples: |
+    - mera order kya hai
+    - mere order mein kya hai
+    - abhi tak kya order kiya
+    - cart dikhao
+    - order dikhao
+    - maza order kay aahe
+    - majhya order madhe kay aahe
+    - मेरा ऑर्डर क्या है
+    - माझा ऑर्डर काय आहे
+
+- intent: clear_order
+  examples: |
+    - sab cancel kar do
+    - pura order cancel karo
+    - sab hata do
+    - order cancel kar do
+    - shuru se karte hain
+    - sagla cancel kara
+    - order radd kara
+    - सब कैंसल कर दो
+    - सगळं कॅन्सल करा
+
+- intent: greet
+  examples: |
+    - namaste
+    - namaskar
+    - kaise ho
+    - kya haal hai
+    - kasa aahes
+    - नमस्ते
+    - नमस्कार
+
+- intent: goodbye
+  examples: |
+    - dhanyavaad
+    - shukriya
+    - alvida
+    - phir milenge
+    - chalo bye
+    - bhetu
+    - dhanyawad bye
+    - धन्यवाद
+    - फिर मिलेंगे
+
+- intent: add_item
+  examples: |
+    - ek [pepsi](item) chahiye
+    - do [zinger burger](item) chahiye
+    - mujhe [french fries](item) chahiye
+    - [hot wings](item) de do
+    - ek [mountain dew](item) aur
+    - [chicken strips](item) dena
+    - teen [mirinda](item) lao
+    - mala [pepsi](item) pahije
+    - don [zinger burger](item) pahije
+    - ek [veg zinger burger](item) dya
+    - [french fries](item) pan dya
+    - aur ek [7up](item)
+    - [large fries](item) bhi add karo
+    - [chocolate sundae](item) add kar do
+
+- intent: remove_item
+  examples: |
+    - [pepsi](item) hata do
+    - [french fries](item) nikal do
+    - [hot wings](item) nahi chahiye
+    - [zinger burger](item) cancel karo
+    - [mirinda](item) kadhun taka
+    - [pepsi](item) nako
+    - [french fries](item) remove kar do
+
+- intent: ask_full_menu
+  examples: |
+    - menu kya hai
+    - kya kya milta hai
+    - aapke paas kya hai
+    - menu dikhao
+    - menu sangaa
+    - kay kay aahe
+
+- intent: ask_price
+  examples: |
+    - [pepsi](item) kitne ka hai
+    - [zinger burger](item) ki kya price hai
+    - [french fries](item) kitne ki hai
+    - [hot wings](item) chi kimmat kay aahe
+    - [mountain dew](item) kiti la aahe
+
+- intent: ask_recommendation
+  examples: |
+    - kya accha hai
+    - kya recommend karoge
+    - sabse best kya hai
+    - kay changla aahe
