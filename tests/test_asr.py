@@ -41,7 +41,8 @@ def test_normalize_whisper_language(value, expected):
 
 def test_transcription_result_to_dict():
     d = TranscriptionResult(text="hi", confidence=0.9).to_dict()
-    assert d == {"text": "hi", "language": "en", "detected_languages": ["english"], "confidence": 0.9}
+    assert d == {"text": "hi", "language": "en", "detected_languages": ["english"], "confidence": 0.9,
+                 "no_speech_prob": None, "speech_seconds": None}
 
 
 # ── model detection (the legacy loader got this wrong) ──────────────────

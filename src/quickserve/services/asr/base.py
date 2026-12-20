@@ -7,7 +7,7 @@ GPU-less hosting) means one new subclass plus a line in ``factory.py``.
 
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 class ASRUnavailableError(RuntimeError):
@@ -20,6 +20,8 @@ class TranscriptionResult:
     language: str = "en"
     detected_languages: List[str] = field(default_factory=lambda: ["english"])
     confidence: float = 0.0
+    no_speech_prob: Optional[float] = None  # the engine's own "this was not speech" probability
+    speech_seconds: Optional[float] = None  # speech found by the speech detector, if it ran
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -43,6 +45,9 @@ class ASRService(ABC):
 
     def info(self) -> Dict[str, Any]:
         return {"available": self.is_available, "backend": self.name}
+
+    def set_vocabulary(self, terms: List[str]) -> None:
+        """Domain words (menu item names) the engine should favour. Optional."""
 
     @property
     def gpu_status(self) -> str:

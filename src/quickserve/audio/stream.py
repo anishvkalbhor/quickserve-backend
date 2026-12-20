@@ -3,6 +3,12 @@
 Accumulates PCM chunks from a WebSocket client and decides, with an
 energy-based VAD, when an utterance has ended so it can be transcribed.
 State is per connection (``StreamSession``); ``AudioStreamService`` owns them.
+
+Pre-roll: the VAD only notices speech once a chunk is loud enough, and chunks
+are ~0.25 s long, so the soft start of a word ("Moun-" in "Mountain Dew") used
+to be dropped before recording began. The last ``preroll_duration`` seconds of
+quiet audio are now kept and prepended when speech starts. They do not count
+towards ``min_speech_duration``, so background noise is still discarded.
 """
 
 import logging
@@ -10,8 +16,9 @@ import os
 import tempfile
 import time
 import wave
+from collections import deque
 from dataclasses import dataclass, field
-from typing import Dict, Optional
+from typing import Deque, Dict, Optional
 
 from quickserve.audio.vad import compute_rms
 
@@ -26,10 +33,15 @@ class StreamConfig:
 
     silence_threshold: float = 0.01  # RMS below this is silence
     silence_duration: float = 0.8  # seconds of silence before transcribing
-    min_speech_duration: float = 0.5  # shorter buffers are treated as noise
+    min_speech_duration: float = 0.5  # shorter speech is treated as noise
     max_buffer_duration: float = 300.0  # force a transcription beyond this
+    preroll_duration: float = 0.0  # quiet audio kept before speech starts (0 = legacy behaviour)
 
     chunk_duration: float = 0.1
+
+    @property
+    def bytes_per_second(self) -> int:
+        return self.sample_rate * self.channels * self.sample_width
 
 
 @dataclass
@@ -38,6 +50,8 @@ class StreamSession:
     config: StreamConfig = field(default_factory=StreamConfig)
 
     audio_buffer: bytearray = field(default_factory=bytearray)
+    preroll: Deque[bytes] = field(default_factory=deque)
+    preroll_bytes: int = 0  # size of the pre-roll audio at the start of audio_buffer
 
     is_speaking: bool = False
     silence_start: Optional[float] = None
@@ -50,18 +64,32 @@ class StreamSession:
 
     @property
     def buffer_duration(self) -> float:
-        bytes_per_second = (
-            self.config.sample_rate * self.config.channels * self.config.sample_width
-        )
-        if bytes_per_second == 0:
-            return 0.0
-        return len(self.audio_buffer) / bytes_per_second
+        bps = self.config.bytes_per_second
+        return len(self.audio_buffer) / bps if bps else 0.0
+
+    @property
+    def speech_duration(self) -> float:
+        """Buffered audio excluding the pre-roll (what decides speech vs noise)."""
+        bps = self.config.bytes_per_second
+        return (len(self.audio_buffer) - self.preroll_bytes) / bps if bps else 0.0
 
     def clear_buffer(self) -> None:
         self.audio_buffer = bytearray()
+        self.preroll_bytes = 0
+        self.preroll.clear()
         self.is_speaking = False
         self.silence_start = None
         self.speech_start = None
+
+    def remember_quiet(self, chunk: bytes) -> None:
+        """Keep the most recent quiet audio, up to ``preroll_duration`` seconds."""
+        limit = int(self.config.preroll_duration * self.config.bytes_per_second)
+        if limit <= 0:
+            return
+        self.preroll.append(chunk)
+        total = sum(len(c) for c in self.preroll)
+        while self.preroll and total - len(self.preroll[0]) >= limit:
+            total -= len(self.preroll.popleft())
 
 
 class AudioStreamService:
@@ -115,6 +143,11 @@ class AudioStreamService:
             if not session.is_speaking:
                 session.is_speaking = True
                 session.speech_start = now
+                if session.preroll:  # the quiet lead-in may hold the start of the word
+                    lead_in = b"".join(session.preroll)
+                    session.audio_buffer.extend(lead_in)
+                    session.preroll_bytes = len(lead_in)
+                    session.preroll.clear()
             session.audio_buffer.extend(chunk)
             session.silence_start = None
             result["is_speaking"] = True
@@ -127,7 +160,7 @@ class AudioStreamService:
             session.audio_buffer.extend(chunk)
 
             if now - session.silence_start >= session.config.silence_duration:
-                if session.buffer_duration >= session.config.min_speech_duration:
+                if session.speech_duration >= session.config.min_speech_duration:
                     result["action"] = "transcribe"
                     logger.info(
                         "[%s] silence after %.1fs of speech -> transcribe",
@@ -138,6 +171,7 @@ class AudioStreamService:
                     result["action"] = "silence"  # too short: noise
                     session.clear_buffer()
         else:
+            session.remember_quiet(chunk)
             result["action"] = "silence"
 
         if (
@@ -176,11 +210,7 @@ class AudioStreamService:
                 wf.setframerate(session.config.sample_rate)
                 wf.writeframes(audio_data)
 
-            duration = len(audio_data) / (
-                session.config.sample_rate
-                * session.config.channels
-                * session.config.sample_width
-            )
+            duration = len(audio_data) / session.config.bytes_per_second
             logger.info("[%s] extracted %.1fs audio -> %s", session.session_id, duration, path)
             return path
         except Exception as exc:

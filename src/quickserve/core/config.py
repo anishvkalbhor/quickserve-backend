@@ -57,8 +57,8 @@ class Settings(BaseSettings):
     # Free models are retired often (the legacy default, openai/gpt-oss-120b:free, is gone).
     # These defaults were verified on 2026-12-13 against the real order prompt; when they
     # stop working run scripts/list_openrouter_models.py and set LLM_MODEL / LLM_FALLBACK_MODELS.
-    llm_model: str = "meta/muse-ember-1.1:free"
-    llm_fallback_models: str = "google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
+    llm_model: str = "arcee-ai/trinity-large-preview:free"
+    llm_fallback_models: str = "openai/gpt-oss-120b:free,openai/gpt-oss-20b:free"
     llm_max_tokens: int = 1024  # 512 truncated the JSON turn on reasoning models
     # Reasoning models spend max_tokens on hidden "thinking" and can return an empty reply
     # (finish_reason=length). "low" keeps them within budget; muse-ember needs it. Models
@@ -81,7 +81,26 @@ class Settings(BaseSettings):
     whisper_use_8bit: bool = False  # set true on GPUs with < 10 GB VRAM
     whisper_num_beams: int = 2
     whisper_max_new_tokens: int = 256
+    # Before transcribing, edge audio quieter than this many dB below the loudest point is
+    # trimmed (0 = no trim). The legacy value, 20, could cut soft first syllables.
+    whisper_trim_top_db: float = 40.0
+    # Give Whisper the menu item names as context so short, unusual words ("Mountain Dew",
+    # "Mirinda", "Zinger") are not pulled towards common English. Applied in English mode.
+    whisper_vocabulary_hint: bool = True
+    whisper_hint_max_tokens: int = 150  # prompt + reply must fit Whisper's 448-token window
+    # Whisper's own no-speech probability gate. Off (1.0) by default: the project's LoRA
+    # fine-tune always reports 0 (verified 2026-12-20; the base model reports 0.85-0.94 on
+    # noise). Useful again if the model is replaced. Costs one extra encoder pass when on.
+    whisper_no_speech_threshold: float = 1.0
+    # Dedicated speech detector (Silero VAD) run before Whisper: utterances with less speech
+    # than this are treated as silence, so noise is never "transcribed" into words.
+    asr_speech_gate: bool = True
+    asr_min_speech_seconds: float = 0.2
+    asr_speech_threshold: float = 0.5
     max_upload_bytes: int = 25 * 1024 * 1024  # largest accepted voice upload
+    # When set, every utterance sent to speech recognition is saved here (audio + JSON with
+    # what was heard) for diagnosing accuracy. Contains customers' voices: leave empty in production.
+    asr_debug_dir: str = ""
 
     # ── Text-to-speech ───────────────────────────────────────────────────
     tts_rate: str = "+10%"
@@ -91,6 +110,7 @@ class Settings(BaseSettings):
     stream_silence_threshold: float = 0.01  # RMS below this counts as silence
     stream_silence_duration: float = 0.8  # seconds of silence that end an utterance
     stream_min_speech_duration: float = 0.3  # shorter utterances are treated as noise
+    stream_preroll_seconds: float = 0.5  # quiet audio kept before speech, so word starts aren't cut
 
     # ── Payment ──────────────────────────────────────────────────────────
     payment_gateway_mode: str = "mock"  # mock | live

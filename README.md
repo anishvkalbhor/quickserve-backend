@@ -88,6 +88,31 @@ Needs a GPU, `requirements/ml.txt` and a merged model. Point `WHISPER_MODEL_DIR`
 one, or create it once with `python scripts/merge_whisper_lora.py`. Without a GPU set
 `ASR_BACKEND=none`: chat still works and voice endpoints answer 503.
 
+How recognition is kept accurate (all configurable, see `.env.example`):
+
+| Step | What it fixes |
+|------|---------------|
+| 0.5 s pre-roll on the live stream | first syllable no longer cut off ("Mountain Dew" heard as "contained you") |
+| gentler silence trim (40 dB) | soft word starts are kept |
+| menu names given to Whisper as a hint | brand names recognised ("Mirinda", "Zinger Box") |
+| Silero speech detector before Whisper | coughs, clicks and hum are ignored instead of turned into words |
+
+Whisper's own no-speech probability is not used: the LoRA fine-tune always reports 0 for it
+(checked against base large-v2, which reports 0.85–0.94 on noise).
+
+Measuring accuracy on real recordings:
+
+```bash
+# 1. capture: set ASR_DEBUG_DIR=asr_samples in .env, restart, speak a few orders
+# 2. label: put the words actually said in each JSON's "expected" ("" for noise)
+# 3. compare the old and new settings on those clips:
+python -B scripts/asr_compare.py asr_samples --menu-url http://localhost:8001/api/menu
+```
+
+On 23 synthetic clips (menu items with clipped/soft starts and background noise, plus 4 noise
+clips): word accuracy 63% → 100%, noise clips left empty 0/4 → 3/4 (the miss is reversed
+speech, which sounds like speech).
+
 Migration-time parity check against the frozen legacy code (read-only, needs local MongoDB):
 
 ```bash

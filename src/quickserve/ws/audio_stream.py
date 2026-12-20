@@ -23,6 +23,7 @@ from starlette.websockets import WebSocketState
 from quickserve.api.deps import get_services
 from quickserve.audio.stream import StreamConfig, StreamSession
 from quickserve.container import Services
+from quickserve.services.asr.debug import save_asr_sample
 from quickserve.ws import protocol
 
 logger = logging.getLogger(__name__)
@@ -116,6 +117,7 @@ class StreamConnection:
             min_speech_duration=client_config.get(
                 "min_speech_duration", settings.stream_min_speech_duration
             ),
+            preroll_duration=client_config.get("preroll_duration", settings.stream_preroll_seconds),
         )
         self.stream = self._services.audio_streams.create_session(self.ws_session_id, config)
 
@@ -234,12 +236,18 @@ class StreamConnection:
         if not services.asr_available:
             await self._send(protocol.error("Speech recognition is not available."))
             return False
+        debug_dir = services.settings.asr_debug_dir
         try:
             result = await services.asr.transcribe(audio_path, self.language)
         except Exception as exc:
             logger.error("Transcription failed: %s", exc)
+            save_asr_sample(audio_path, debug_dir, channel="stream", language=self.language, error=str(exc))
             await self._send(protocol.error("Transcription failed."))
             return False
+        save_asr_sample(
+            audio_path, debug_dir, channel="stream", language=self.language, result=result,
+            extra={"session_id": self.session_id},
+        )
 
         if not self._is_open():
             return False

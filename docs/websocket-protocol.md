@@ -40,7 +40,7 @@ Client                                              Server
 
 | Message | Fields | Notes |
 |---|---|---|
-| `start` (JSON, **first message**) | `session_id?`, `language?` (`english`/`hindi`/`marathi`), `tts_voice?`, `config?` `{sample_rate, channels, sample_width, silence_threshold, silence_duration, min_speech_duration}` | Anything else as the first message closes the socket with code **4000**. Omit `session_id` to start a new order session. Defaults: 16 kHz, mono, 16-bit, silence threshold 0.01, 0.8 s silence, 0.3 s minimum speech. |
+| `start` (JSON, **first message**) | `session_id?`, `language?` (`english`/`hindi`/`marathi`), `tts_voice?`, `config?` `{sample_rate, channels, sample_width, silence_threshold, silence_duration, min_speech_duration, preroll_duration}` | Anything else as the first message closes the socket with code **4000**. Omit `session_id` to start a new order session. Defaults: 16 kHz, mono, 16-bit, silence threshold 0.01, 0.8 s silence, 0.3 s minimum speech, 0.5 s pre-roll (audio kept from before speech was detected, so the first syllable is not lost). |
 | binary frame | raw PCM, **16-bit little-endian, mono** | Any chunk size; the browser client sends 100 ms (3200 bytes). Ignored while the reply is playing. |
 | `client_tts_done` | none | Reply finished playing; resumes the microphone. |
 | `stop` | none | Process what is still buffered, answer, then `stream_stopped`. |
@@ -54,7 +54,7 @@ Unparseable or unknown JSON commands after the handshake are ignored.
 | `listening` | handshake ack: `session_id`, `ws_session_id`; later: none | Ready for audio. |
 | `vad` | `is_speaking`, `rms`, `buffer_duration` | Voice-activity feedback, every 5th chunk. |
 | `processing` | none | Utterance ended; transcribing. |
-| `transcript` | `text`, `language`, `confidence` (or `text:""` + `message:"No speech detected"`) | The recognised speech. `confidence` is a fixed placeholder (0.95). |
+| `transcript` | `text`, `language`, `confidence` (or `text:""` + `message:"No speech detected"`) | The recognised speech. `confidence` is a fixed placeholder (0.95). Loud noise without speech (cough, knock) gives the empty form. |
 | `order_update` | `order`, `session_id`, `order_version` | Cart snapshot after the turn. |
 | `ai_response` | `text`, `order`, `action` (`general`/`payment_required`), `session_id`, `payment`, `language`, `order_finalized` | The assistant's reply. On a processing failure: `text` + `error:"processing_failed"`. |
 | `payment_required` | `session_id`, `payment`, `order` | Order confirmed; open the payment window. |

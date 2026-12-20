@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from quickserve.api.deps import get_services
 from quickserve.container import Services
 from quickserve.services.asr.base import ASRUnavailableError
+from quickserve.services.asr.debug import save_asr_sample
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["voice"])
@@ -57,6 +58,9 @@ async def process_voice_order(
             result = await services.asr.transcribe(temp_path)
         except ASRUnavailableError:
             raise HTTPException(status_code=503, detail="Speech recognition not available")
+        save_asr_sample(
+            temp_path, services.settings.asr_debug_dir, channel="rest", language="english", result=result
+        )
 
         transcription = result.text.strip()
         language = result.detected_languages[0] if result.detected_languages else "english"

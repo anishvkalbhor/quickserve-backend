@@ -17,6 +17,7 @@ from quickserve.repositories.menu_repository import MenuRepository
 from quickserve.repositories.session_repository import SessionRepository
 from quickserve.services.asr.base import ASRService
 from quickserve.services.asr.factory import build_asr
+from quickserve.services.asr.vocabulary import menu_terms
 from quickserve.services.conversation.service import ConversationService
 from quickserve.services.llm.client import OpenRouterClient
 from quickserve.services.llm.order_llm import OrderLLMService
@@ -104,6 +105,9 @@ async def start_services(services: Services) -> None:
         try:
             ready = await services.asr.initialize()
             logger.info("ASR (%s) available: %s", services.asr.name, ready)
+            if ready and services.settings.whisper_vocabulary_hint:
+                items = await services.menu.get_menu_items_flat()
+                services.asr.set_vocabulary(menu_terms(item.get("name", "") for item in items))
         except Exception as exc:
             logger.warning("ASR initialisation failed (non-fatal): %s", exc)
 

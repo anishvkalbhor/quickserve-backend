@@ -22,9 +22,10 @@ import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from quickserve.audio.convert import convert_to_wav
+from quickserve.audio.speech_detector import SpeechDetector
 from quickserve.core.config import Settings
 from quickserve.services.asr.base import ASRService, ASRUnavailableError, TranscriptionResult
 from quickserve.services.asr.language import (
@@ -32,6 +33,7 @@ from quickserve.services.asr.language import (
     language_label,
     normalize_whisper_language,
 )
+from quickserve.services.asr.vocabulary import build_hint
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +63,31 @@ class LocalWhisperASR(ASRService):
         self._available = False
         # one thread: serialises GPU inference and keeps the event loop free
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="whisper")
+        # filters noise before Whisper (see audio/speech_detector.py)
+        self._speech_detector = SpeechDetector(threshold=settings.asr_speech_threshold)
+        # menu vocabulary hint (see services/asr/vocabulary.py); token ids built lazily
+        self._vocab_terms: List[str] = []
+        self._hint_ids: Any = None
+        self._hint_term_count = 0
+
+    def set_vocabulary(self, terms: List[str]) -> None:
+        self._vocab_terms = list(terms)
+        self._hint_ids = None  # rebuilt on the next transcription
+        logger.info("Whisper vocabulary hint: %d menu terms", len(self._vocab_terms))
+
+    def _hint_prompt_ids(self):
+        """Prompt token ids for the vocabulary hint, trimmed to the token budget."""
+        if self._hint_ids is None:
+            self._hint_ids = False  # "no hint" unless built below
+            terms = list(self._vocab_terms)
+            while terms:
+                ids = self._processor.get_prompt_ids(build_hint(terms), return_tensors="pt")
+                if ids.shape[-1] <= self._settings.whisper_hint_max_tokens:
+                    self._hint_ids = ids.to(self._device)
+                    self._hint_term_count = len(terms)
+                    break
+                terms = terms[:-1]  # drop the longest (least distinctive) term
+        return self._hint_ids if self._hint_ids is not False else None
 
     @property
     def is_available(self) -> bool:
@@ -180,8 +207,8 @@ class LocalWhisperASR(ASRService):
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(self._executor, self._transcribe_sync, audio_path, language)
 
-    def _preprocess(self, audio_path: str):
-        """Load, mono-mix, resample to 16 kHz, peak-normalise and trim silence."""
+    def _preprocess(self, audio_path: str, trim_top_db: float):
+        """Load, mono-mix, resample to 16 kHz, peak-normalise and trim edge silence."""
         import librosa
         import numpy as np
 
@@ -191,7 +218,8 @@ class LocalWhisperASR(ASRService):
             audio, _ = librosa.load(converted, sr=SAMPLE_RATE, mono=True)
             if np.max(np.abs(audio)) > 0:
                 audio = audio / np.max(np.abs(audio))
-            audio, _ = librosa.effects.trim(audio, top_db=20)
+            if trim_top_db > 0:
+                audio, _ = librosa.effects.trim(audio, top_db=trim_top_db)
             return audio
         finally:
             if converted and converted != audio_path and os.path.exists(converted):
@@ -200,17 +228,60 @@ class LocalWhisperASR(ASRService):
                 except OSError:
                     pass
 
-    def _transcribe_sync(self, audio_path: str, language: str) -> TranscriptionResult:
+    def _transcribe_sync(
+        self,
+        audio_path: str,
+        language: str,
+        *,
+        trim_top_db: Optional[float] = None,
+        use_hint: Optional[bool] = None,
+        no_speech_threshold: Optional[float] = None,
+        speech_gate: Optional[bool] = None,
+    ) -> TranscriptionResult:
+        """Blocking transcription. The keyword overrides exist for
+        ``scripts/asr_compare.py`` (A/B-testing settings on saved samples)."""
         import torch
 
+        trim_top_db = self._settings.whisper_trim_top_db if trim_top_db is None else trim_top_db
+        use_hint = self._settings.whisper_vocabulary_hint if use_hint is None else use_hint
+        no_speech_threshold = (
+            self._settings.whisper_no_speech_threshold if no_speech_threshold is None else no_speech_threshold
+        )
+        speech_gate = self._settings.asr_speech_gate if speech_gate is None else speech_gate
+        whisper_language = normalize_whisper_language(language)
+
         with torch.inference_mode():
-            audio = self._preprocess(audio_path)
+            audio = self._preprocess(audio_path, trim_top_db)
             duration = len(audio) / SAMPLE_RATE
+
+            # Noise that got past the streaming VAD (cough, knock, hum): say nothing
+            # rather than let Whisper invent words for it.
+            speech_seconds = self._speech_detector.speech_seconds(audio) if speech_gate else None
+            if self._is_not_speech(speech_seconds):
+                logger.info("No speech found in %.2fs of audio (%.2fs speech): not transcribing", duration, speech_seconds)
+                return TranscriptionResult(
+                    text="", language="en", detected_languages=["english"],
+                    confidence=0.0, speech_seconds=speech_seconds,
+                )
             logger.info("Transcribing %.2fs of audio", duration)
+
+            # The menu hint is English text, so only English-mode decoding gets it
+            # (a Latin-script prompt could push Hindi/Marathi output towards romanisation).
+            hint_ids = self._hint_prompt_ids() if use_hint and whisper_language == "english" else None
+            hint_kwargs = {"prompt_ids": hint_ids} if hint_ids is not None else {}
 
             inputs = self._processor(audio, sampling_rate=SAMPLE_RATE, return_tensors="pt")
             model_dtype = getattr(self._model, "dtype", torch.float16)
             input_features = inputs.input_features.to(device=self._device, dtype=model_dtype)
+
+            # Whisper's own no-speech signal (off by default: the fine-tune lost it).
+            no_speech_prob = self._no_speech_probability(input_features) if no_speech_threshold < 1.0 else None
+            if no_speech_prob is not None and no_speech_prob >= no_speech_threshold:
+                logger.info("No speech (p=%.2f >= %.2f): not transcribing", no_speech_prob, no_speech_threshold)
+                return TranscriptionResult(
+                    text="", language="en", detected_languages=["english"],
+                    confidence=0.0, no_speech_prob=no_speech_prob, speech_seconds=speech_seconds,
+                )
 
             # explicit all-ones mask avoids the "attention_mask is not set" warning
             attention_mask = torch.ones(
@@ -219,7 +290,7 @@ class LocalWhisperASR(ASRService):
 
             try:
                 forced_decoder_ids = self._processor.get_decoder_prompt_ids(
-                    language=normalize_whisper_language(language), task="transcribe"
+                    language=whisper_language, task="transcribe"
                 )
                 generated_ids = self._model.generate(
                     input_features=input_features,
@@ -233,6 +304,7 @@ class LocalWhisperASR(ASRService):
                     compression_ratio_threshold=1.35,
                     logprob_threshold=-1.0,
                     no_speech_threshold=0.6,
+                    **hint_kwargs,
                 )
             except torch.cuda.OutOfMemoryError:
                 logger.warning("GPU out of memory; retrying with reduced settings")
@@ -252,14 +324,46 @@ class LocalWhisperASR(ASRService):
                 torch.cuda.empty_cache()
 
         detected = detect_code_switching(text)
-        logger.info("Transcription: %r", text[:100])
+        logger.info("Transcription: %r (no-speech p=%s)", text[:100], f"{no_speech_prob:.2f}" if no_speech_prob is not None else "n/a")
         return TranscriptionResult(
             text=text,
             language=language_label(detected),
             detected_languages=detected,
             # placeholder: Whisper does not expose a calibrated utterance score here
             confidence=0.95 if text else 0.0,
+            no_speech_prob=no_speech_prob,
+            speech_seconds=speech_seconds,
         )
+
+    def _is_not_speech(self, speech_seconds: Optional[float]) -> bool:
+        """``None`` (detector off or unavailable) never blocks: fail open."""
+        return speech_seconds is not None and speech_seconds < self._settings.asr_min_speech_seconds
+
+    def _no_speech_token_id(self) -> Optional[int]:
+        """Whisper's "no speech" token: <|nocaptions|> in large-v2, <|nospeech|> in v3."""
+        tokenizer = self._processor.tokenizer
+        for token in ("<|nospeech|>", "<|nocaptions|>"):
+            token_id = tokenizer.convert_tokens_to_ids(token)
+            if token_id is not None and token_id != tokenizer.unk_token_id:
+                return token_id
+        return None
+
+    def _no_speech_probability(self, input_features) -> Optional[float]:
+        """P(no speech) as Whisper predicts it right after <|startoftranscript|>
+        (the same signal OpenAI's reference implementation uses)."""
+        import torch
+
+        try:
+            token_id = self._no_speech_token_id()
+            if token_id is None:
+                return None
+            sot = self._processor.tokenizer.convert_tokens_to_ids("<|startoftranscript|>")
+            decoder_input_ids = torch.tensor([[sot]], device=self._device)
+            logits = self._model(input_features=input_features, decoder_input_ids=decoder_input_ids).logits
+            return float(torch.softmax(logits[0, -1].float(), dim=-1)[token_id])
+        except Exception as exc:  # the gate is a safeguard, never a point of failure
+            logger.warning("Could not compute no-speech probability: %s", exc)
+            return None
 
     # ── introspection / teardown ─────────────────────────────────────────
 
@@ -271,6 +375,12 @@ class LocalWhisperASR(ASRService):
             "model_path": str(self._model_dir),
             "base_model": self._settings.whisper_base_model,
             "adapter": self._settings.whisper_adapter_model,
+            "trim_top_db": self._settings.whisper_trim_top_db,
+            "no_speech_threshold": self._settings.whisper_no_speech_threshold,
+            "speech_gate": self._settings.asr_speech_gate,
+            "vocabulary_hint": self._settings.whisper_vocabulary_hint,
+            "vocabulary_terms": len(self._vocab_terms),
+            "vocabulary_terms_in_prompt": self._hint_term_count,
         }
         if self._available and self._model is not None:
             import torch
